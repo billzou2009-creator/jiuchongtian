@@ -520,7 +520,6 @@
         }
         this.player.invuln = 999;
         this.player.iframes = 999;
-        this.player.hp = this.player.maxHp;
         this.player.energy = Math.min(this.player.maxEnergy, this.player.energy + 25);
         this.player.energy2 = Math.min(this.player.maxEnergy2, this.player.energy2 + 25);
         this.locked = true;
