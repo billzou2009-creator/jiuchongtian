@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#08111a"/><stop offset="1" stop-color="#04070b"/>
+    </linearGradient>
+    <filter id="g" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="64" height="64" rx="13" fill="url(#bg)"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="12" fill="none" stroke="#e8c37a" stroke-opacity=".45"/>
+  <g filter="url(#g)" stroke-linecap="round" fill="none">
+    <path d="M32 16 V38 M32 24 L23 29 L20 24 M32 24 L41 30 L48 23 M32 38 L25 49 L22 55 M32 38 L39 48 L44 54" stroke="#8ee9ff" stroke-width="3.4"/>
+    <circle cx="32" cy="12" r="5.4" stroke="#bff4ff" stroke-width="3"/>
+    <path d="M48 23 L57 12" stroke="#ffffff" stroke-width="2.6"/>
+  </g>
+  <circle cx="34.5" cy="11.5" r="1.1" fill="#fff"/>
+  <path d="M26 8.5 L38 7.6" stroke="#e8c37a" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

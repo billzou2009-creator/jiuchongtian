@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#07090e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="九重关">
+<meta name="description" content="火柴人 · 九重关：四名角色、九章八十一关 + 第十章「万首回廊」一关连战全部首领。普通攻击、三个小技能、蓄力大招与修行被动，纯 2D 横版闯关。">
+<title>火柴人 · 九重关｜2D 横版闯关</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=67">
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="游戏画面"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- ═══════════ 标题 ═══════════ -->
+  <section id="screen-title" class="screen title-screen active">
+    <div class="title-sky" aria-hidden="true">
+      <canvas id="title-bg"></canvas>
+      <div class="moon"></div>
+      <div class="cloud c1"></div>
+      <div class="cloud c2"></div>
+      <div class="cloud c3"></div>
+      <div class="ridge far"></div>
+      <div class="ridge near"></div>
+      <div class="embers"></div>
+    </div>
+
+    <div class="title-topbar">
+      <div class="brand-mark">九重关 <span>REALM OF STICKS</span></div>
+      <div class="title-tools">
+        <button id="btn-sound" class="icon-pill" aria-label="声音开关"><span class="ico">♪</span><span class="txt">声音</span></button>
+        <button id="btn-help" class="icon-pill" aria-label="玩法说明"><span class="ico">?</span><span class="txt">玩法</span></button>
+      </div>
+    </div>
+
+    <div class="title-main">
+      <div class="title-copy">
+        <div class="kicker"><span></span>STICKMAN · NINE REALMS</div>
+        <h1 class="logo">
+          <span class="logo-main">火柴人</span>
+          <span class="logo-sub">九重关</span>
+        </h1>
+        <p class="tagline">一人一剑，踏破九重。<br><em>九重之外是归墟，归墟之上是天外。</em></p>
+
+        <div class="title-menu">
+          <button id="btn-continue" class="btn btn-primary btn-big">
+            <span class="btn-ico">入</span>
+            <span class="btn-body"><b>继续闯关</b><small id="continue-sub">第一重 · 荒村 · 暮色</small></span>
+            <span class="btn-arrow">→</span>
+          </button>
+          <div class="title-menu-row">
+            <button id="btn-roster" class="btn btn-ghost">角色图鉴</button>
+            <button id="btn-crack" class="btn btn-ghost btn-crack hidden">破解版 · 一键全解</button>
+            <button id="btn-newrun" class="btn btn-ghost hidden">另起一行</button>
+          </div>
+        </div>
+
+        <div class="title-record">
+          <div><b id="title-stars">0</b><span>已得星</span></div>
+          <div><b id="title-clear">0</b><span>已破关</span></div>
+          <div><b id="title-char">—</b><span>当前角色</span></div>
+        </div>
+      </div>
+
+
+    </div>
+
+    <div class="title-foot">
+      <span>键盘 J 攻击 · K/L/I 技能 · U/O 奥义</span>
+      <span class="dot">·</span>
+      <span>触屏可玩</span>
+      <span class="spacer"></span>
+      <span class="ver">v3.38</span>
+    </div>
+  </section>
+
+  <!-- ═══════════ 选角 ═══════════ -->
+  <section id="screen-select" class="screen sub-screen">
+    <div class="screen-inner">
+      <header class="screen-head">
+        <button class="btn-back" id="btn-select-back">‹ <span>返回</span></button>
+        <div class="head-copy">
+          <div class="kicker"><span></span>CHOOSE YOUR BLADE</div>
+          <h2>择一人，赴九重</h2>
+        </div>
+        <div class="head-side" id="select-mode-label">角色</div>
+      </header>
+
+      <div class="gallery-tabs hidden" id="gallery-tabs">
+        <button class="gtab active" data-tab="heroes">主角 · 4</button>
+        <button class="gtab" data-tab="enemies">敌兵 · 8</button>
+        <button class="gtab" data-tab="bosses">首领 · 3</button>
+      </div>
+
+      <div class="select-body">
+        <div class="roster" id="roster"></div>
+
+        <div class="char-detail panel" id="char-detail">
+          <div class="detail-top">
+            <div class="detail-seal" id="detail-seal">炎</div>
+            <div class="detail-id">
+              <div class="detail-title-line"><h3 id="detail-name">赤霄</h3><span id="detail-epithet">炎拳</span></div>
+              <p id="detail-lore"></p>
+            </div>
+            <div class="detail-tag" id="detail-tag">近战 · 爆发</div>
+          </div>
+          <div class="detail-stats" id="detail-stats"></div>
+          <div class="detail-skills" id="detail-skills"></div>
+          <div class="detail-ult">
+            <div class="ult-seal" id="detail-ult-seal">焚</div>
+            <div class="ult-copy"><b id="detail-ult-name">焚天</b><span id="detail-ult-desc"></span></div>
+            <div class="ult-energy">U · 第一奥义</div>
+          </div>
+          <div class="detail-ult detail-ult2 locked" id="detail-ult2">
+            <div class="ult-seal" id="detail-ult2-seal">锁</div>
+            <div class="ult-copy"><b id="detail-ult2-name">第二奥义</b><span id="detail-ult2-desc">通关第二章后解锁</span></div>
+            <div class="ult-energy" id="detail-ult2-state">未解锁</div>
+          </div>
+          <div class="detail-extra" id="detail-extra"></div>
+        </div>
+      </div>
+
+      <footer class="screen-foot">
+        <div class="foot-hint">每位角色拥有 <b>1 个普通攻击</b>、<b>3 个技能</b> 与 <b>2 个奥义</b>（第二奥义通关第二章解锁）</div>
+        <button id="btn-select-confirm" class="btn btn-primary"><span id="confirm-label">踏入九重</span><span class="btn-arrow">→</span></button>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ═══════════ 关卡地图 ═══════════ -->
+  <section id="screen-map" class="screen sub-screen">
+    <div class="screen-inner">
+      <header class="screen-head">
+        <button class="btn-back" id="btn-map-back">‹ <span>返回</span></button>
+        <div class="head-copy">
+          <div class="kicker"><span></span>NINE REALMS</div>
+          <h2>九重关</h2>
+        </div>
+        <button id="map-char" class="char-chip" title="更换角色">
+          <span class="chip-seal" id="map-char-seal">炎</span>
+          <span class="chip-copy"><small>出战角色</small><b id="map-char-name">赤霄</b></span>
+          <span class="chip-edit">更换</span>
+        </button>
+      </header>
+
+      <div class="chapter-tabs" id="chapter-tabs"></div>
+
+      <div class="map-body">
+        <div class="map-side">
+          <div class="map-grid" id="map-grid"></div>
+          <div class="map-legend">
+            <span><i class="lg lg-clear"></i>已破关</span>
+            <span><i class="lg lg-open"></i>可挑战</span>
+            <span><i class="lg lg-lock"></i>未解锁</span>
+            <span><i class="lg lg-boss"></i>镇关首领</span>
+          </div>
+        </div>
+
+        <aside class="map-detail panel" id="map-detail">
+          <div class="md-head">
+            <div class="md-chapter" id="md-chapter">第一重</div>
+            <div class="md-seal" id="md-seal">村</div>
+            <h3 id="md-name">荒村 · 暮色</h3>
+            <p id="md-desc"></p>
+          </div>
+          <div class="md-stars" id="md-stars"></div>
+          <div class="md-meta">
+            <div><small>目标</small><b id="md-goal">清剿山贼，击败头目</b></div>
+            <div><small>最佳用时</small><b id="md-best">—</b></div>
+            <div><small>首领</small><b id="md-boss">刀疤</b></div>
+          </div>
+          <div class="md-cast" id="md-cast"></div>
+          <div class="md-reward" id="md-reward">首次通关解锁下一重</div>
+          <button id="btn-map-growth" class="btn btn-ghost growth-entry">
+            <span class="btn-ico">修</span>
+            <span class="btn-body"><b>修行 · 可用 <span id="map-growth-points">0</span> 点</b><small>通关获得点数，永久强化所有角色</small></span>
+            <span class="btn-arrow">＋</span>
+          </button>
+          <button id="btn-map-start" class="btn btn-primary btn-big"><span class="btn-ico">战</span><span class="btn-body"><b>进入此关</b><small id="map-start-sub">第一重 · 荒村 · 暮色</small></span><span class="btn-arrow">→</span></button>
+          <div class="md-summary"><span>共获 <b id="map-stars-total">0</b> / <span id="map-stars-max">45</span> 星</span><span id="map-cleared">已破 0 关</span></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 战斗 ═══════════ -->
+  <section id="screen-battle" class="screen battle-screen">
+    <div class="hud" id="hud">
+      <div class="hud-top">
+        <div class="hud-player panel-soft">
+          <div class="hud-avatar"><canvas id="hud-avatar-canvas" width="120" height="120"></canvas><span class="avatar-ring"></span></div>
+          <div class="hud-bars">
+            <div class="hud-name"><b id="hud-char-name">赤霄</b><span id="hud-char-title">炎拳</span></div>
+            <div class="bar hp-bar"><i id="hp-ghost"></i><i id="hp-fill"></i><span id="hp-text">100 / 100</span></div>
+            <div class="bar energy-bar"><i id="energy-fill"></i><span id="energy-label">气</span></div>
+            <div class="bar energy-bar energy2-bar hidden" id="energy2-bar"><i id="energy2-fill"></i><span id="energy2-label">气Ⅱ</span></div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="hud-level"><span id="hud-chapter">第一重</span><b id="hud-level-name">荒村 · 暮色</b></div>
+          <div class="hud-zone" id="hud-zone">村口</div>
+          <div class="progress"><i id="progress-fill"></i><em id="progress-dot"></em></div>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-score"><small>得分</small><b id="hud-score">0</b></div>
+          <button id="btn-pause" class="icon-btn" aria-label="暂停">❚❚</button>
+        </div>
+      </div>
+
+      <div id="boss-hud" class="boss-hud hidden">
+        <div class="boss-hud-row">
+          <div class="boss-hud-avatar"><canvas id="boss-hud-canvas" width="96" height="96"></canvas></div>
+          <div class="boss-hud-main">
+            <div class="boss-title-row">
+              <span class="boss-kicker" id="boss-kicker">镇关首领</span>
+              <b id="boss-hud-title">山贼头目</b>
+              <span id="boss-hud-name">刀疤</span>
+              <span class="boss-phase" id="boss-hud-phase"></span>
+            </div>
+            <div class="bar boss-bar"><i id="boss-hp-ghost"></i><i id="boss-hp"></i></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="combo-hud" class="combo-hud"><b id="combo-count">0</b><span>连击</span></div>
+
+      <div id="wave-toast" class="wave-toast"></div>
+      <div id="skill-callout" class="skill-callout"><b></b><span></span></div>
+      <div id="arrow-hint" class="arrow-hint hidden">向右前进 <i>→</i></div>
+      <div id="battle-tip" class="battle-tip"></div>
+      <div id="hurt-flash" class="hurt-flash"></div>
+
+      <div class="move-zone" id="move-zone"></div>
+      <div id="joystick" class="joystick">
+        <div class="stick-ring"></div>
+        <div class="stick-knob" id="stick-knob"></div>
+        <span class="stick-hint">移动</span>
+      </div>
+
+      <div class="action-pad">
+        <button class="act-btn act-jump" data-action="jump" aria-label="跳跃"><span class="glyph">跳</span><span class="key">空格</span></button>
+        <button class="act-btn act-skill" data-skill="0" aria-label="技能一"><span class="glyph"></span><span class="key">K</span><span class="cd-arc"></span><span class="cd-text"></span></button>
+        <button class="act-btn act-skill" data-skill="1" aria-label="技能二"><span class="glyph"></span><span class="key">L</span><span class="cd-arc"></span><span class="cd-text"></span></button>
+        <button class="act-btn act-ult" data-action="ult" aria-label="第一奥义"><span class="ult-fill"></span><span class="glyph"></span><span class="ult-pct">0%</span><span class="key">U</span></button>
+        <button class="act-btn act-skill" data-skill="2" aria-label="技能三"><span class="glyph"></span><span class="key">I</span><span class="cd-arc"></span><span class="cd-text"></span></button>
+        <button class="act-btn act-ult act-ult2 hidden" data-action="ult2" aria-label="第二奥义"><span class="ult-fill"></span><span class="glyph"></span><span class="ult-pct">0%</span><span class="key">O</span></button>
+        <button class="act-btn act-attack" data-action="attack" aria-label="普通攻击"><span class="glyph">攻</span><span class="key">J</span></button>
+      </div>
+
+      <div class="desktop-hints">
+        <span><kbd>A</kbd><kbd>D</kbd> 移动</span>
+        <span><kbd>空格</kbd> 跳</span>
+        <span><kbd>J</kbd> 攻击</span>
+        <span><kbd>K</kbd><kbd>L</kbd><kbd>I</kbd> 技能</span>
+        <span><kbd>U</kbd><kbd>O</kbd> 奥义</span>
+        <span><kbd>Esc</kbd> 暂停</span>
+      </div>
+    </div>
+
+    <div id="level-intro" class="level-intro">
+      <div class="li-inner">
+        <div class="li-chapter" id="li-chapter">第一重</div>
+        <div class="li-name" id="li-name">荒村 · 暮色</div>
+        <div class="li-line"></div>
+        <div class="li-desc" id="li-desc"></div>
+      </div>
+    </div>
+
+    <div id="boss-intro" class="boss-intro">
+      <div class="bi-bars"></div>
+      <div class="bi-content">
+        <div class="bi-portrait" id="bi-portrait"><canvas id="bi-portrait-canvas" width="240" height="320"></canvas></div>
+        <div class="bi-copy">
+          <div class="bi-kicker" id="bi-kicker">镇关首领</div>
+          <div class="bi-name" id="bi-name">刀疤</div>
+          <div class="bi-title" id="bi-title">山贼头目</div>
+          <div class="bi-line" id="bi-line">想过去？先问过老子这把刀。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 结算 ═══════════ -->
+  <section id="screen-result" class="screen modal-screen">
+    <div class="modal-card result-card">
+      <div class="result-glow"></div>
+      <div class="result-kicker" id="result-kicker">关卡完成</div>
+      <div class="result-stars" id="result-stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span>
+      </div>
+      <h2 id="result-title">荒村 · 暮色</h2>
+      <p class="result-quote" id="result-quote"></p>
+      <div class="result-unlock hidden" id="result-unlock"></div>
+      <div class="result-grid" id="result-grid"></div>
+      <div class="result-points" id="result-points"></div>
+      <div class="result-actions">
+        <button id="btn-result-next" class="btn btn-primary">下一重 <span class="btn-arrow">→</span></button>
+        <button id="btn-result-growth" class="btn btn-ghost">修行加点</button>
+        <button id="btn-result-map" class="btn btn-ghost">回到九重关</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-gameover" class="screen modal-screen">
+    <div class="modal-card fail-card">
+      <div class="fail-seal">败</div>
+      <div class="result-kicker">魂归黄土</div>
+      <h2>倒在<span id="over-level">第一重</span></h2>
+      <p class="result-quote">胜负乃兵家常事。<br>整理气息，再来一次。</p>
+      <div class="result-actions">
+        <button id="btn-over-retry" class="btn btn-primary">再战此关</button>
+        <button id="btn-over-map" class="btn btn-ghost">回到九重关</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="screen-pause" class="screen modal-screen">
+    <div class="modal-card pause-card">
+      <div class="result-kicker">暂停</div>
+      <h2>屏息凝神</h2>
+      <div class="pause-level" id="pause-level">第一重 · 荒村 · 暮色</div>
+      <div class="pause-actions">
+        <button id="btn-pause-resume" class="btn btn-primary">继续战斗</button>
+        <button id="btn-pause-restart" class="btn btn-ghost">重打此关</button>
+        <button id="btn-pause-sound" class="btn btn-ghost">音效：开</button>
+        <button id="btn-pause-map" class="btn btn-ghost">回到九重关</button>
+      </div>
+      <div class="pause-tip">小提示：技能可以打断敌人的起手动作，看到红光就出招。</div>
+    </div>
+  </section>
+
+  <!-- ═══════════ 玩法 ═══════════ -->
+  <section id="screen-help" class="screen modal-screen">
+    <div class="modal-card help-card">
+      <button class="modal-close" id="btn-help-close" aria-label="关闭">×</button>
+      <div class="result-kicker">玩法</div>
+      <h2>九重关 · 行前须知</h2>
+      <div class="help-grid">
+        <div class="help-col">
+          <h4>战斗操作</h4>
+          <ul class="help-list">
+            <li><b>移动</b><span>键盘 A / D 或 ← / →；触屏左侧摇杆。</span></li>
+            <li><b>跳跃</b><span>空格 / W / ↑，可在空中二段跳。</span></li>
+            <li><b>普通攻击</b><span>J，连按可打出三段连击。</span></li>
+            <li><b>三个技能</b><span>K / L / I，各自独立冷却。</span></li>
+            <li><b>蓄力大招</b><span>U 第一奥义；通关第二章解锁 O 第二奥义。两种奥义分开蓄力：U 用金色气条，O 用紫色气Ⅱ；命中时同时积攒，第二奥义约为 75% 速度，用掉一个不影响另一个。</span></li>
+          </ul>
+        </div>
+        <div class="help-col">
+          <h4>闯关要诀</h4>
+          <ul class="help-list">
+            <li><b>九重关</b><span>九章共八十一关，每关五波敌人，一章比一章难；每一重都有独立首领。通关第八十一重后开启第十章「万首回廊」：只有一关，前九章全部首领同场连战，只有首领才有血条。</span></li>
+            <li><b>修行</b><span>每次通关按当前评价全额获得修为点（每颗星 1 点），重复通关不扣历史星级；可加属性，也可解锁吸血、疾风、锐眼等被动。</span></li>
+            <li><b>镇关首领</b><span>每关尽头都有首领。红光起手，就是它要出招了。</span></li>
+            <li><b>空中作战</b><span>可以在空中攻击；跳跃能躲开地面冲击波。</span></li>
+            <li><b>评价</b><span>保留体力、速战速决，可拿满三星。</span></li>
+            <li><b>进度</b><span>自动保存在本机浏览器里，关掉再开也能接着打。</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="help-roles">
+        <div><b>赤霄</b><span>烈焰 · 爆发近战</span></div>
+        <div><b>青岚</b><span>疾风 · 远程剑气</span></div>
+        <div><b>玄铁</b><span>磐岩 · 重装坚守</span></div>
+        <div><b>白露</b><span>暗影 · 高速刺客</span></div>
+      </div>
+      <button id="btn-help-ok" class="btn btn-primary">明白了</button>
+    </div>
+  </section>
+
+  <!-- ═══════════ 修行 ═══════════ -->
+  <section id="screen-growth" class="screen modal-screen">
+    <div class="modal-card growth-card">
+      <button class="modal-close" id="btn-growth-close" aria-label="关闭">×</button>
+      <div class="result-kicker">TRAINING · 修行</div>
+      <h2>打磨根基 · 研习武技</h2>
+      <p class="growth-sub">修为点可强化基础属性（最高 30 级）、升级技能与奥义（最高 Lv.10）或解锁永久被动，支持随时免费洗点。</p>
+      <div class="growth-points">
+        <span>可用修为点</span>
+        <div class="growth-points-right">
+          <b id="growth-points">0</b>
+          <button id="btn-growth-reset" class="btn-reset-growth" type="button">免费洗点</button>
+        </div>
+      </div>
+      <div class="growth-list" id="growth-list"></div>
+      <div class="growth-skills">
+        <div class="gp-head"><span>技能研习 · <b id="growth-skill-char">赤霄</b></span><em>按槽位全角色通用 · 最高 Lv.10</em></div>
+        <div class="skill-up-grid" id="growth-skills"></div>
+      </div>
+      <div class="growth-passives">
+        <div class="gp-head"><span>被动 · 以战养战</span><em>解锁后永久生效</em></div>
+        <div class="passive-grid" id="passive-grid"></div>
+      </div>
+      <div class="growth-preview">
+        <div class="gp-title">当前角色实战面板 · <b id="growth-char">赤霄</b></div>
+        <div class="gp-grid" id="growth-preview"></div>
+      </div>
+      <div class="growth-tip">修为点获取：每颗新星 +1 点，章节大首领首通 +2 点（万首回廊 +6 点）；已满星重打固定 +1 点。</div>
+      <button id="btn-growth-ok" class="btn btn-primary">完成</button>
+    </div>
+  </section>
+
+  <!-- ═══════════ 结局 ═══════════ -->
+  <section id="screen-ending" class="screen modal-screen ending-screen">
+    <div class="ending-inner">
+      <div class="ending-kicker">FINALE · 天外之上</div>
+      <h2 id="ending-title">十章已尽，归途有光</h2>
+      <p class="ending-text" id="ending-text">
+        你走完了九章，又在万首回廊里把每一位旧敌重新见了一遍。<br>
+        所有面具的尽头，是一条被走了很久的回家路。<br>
+        <em>十章至此，长夜有尽。</em>
+      </p>
+      <div class="ending-stats" id="ending-stats"></div>
+      <div class="ending-actions">
+        <button id="btn-ending-map" class="btn btn-ghost">回到地图</button>
+        <button id="btn-ending-again" class="btn btn-primary">再走一遍</button>
+      </div>
+      <div class="ending-sign">火柴人 · 九重关　v3.38</div>
+    </div>
+  </section>
+
+  <div id="toast" class="global-toast"></div>
+  <div id="rotate-hint" class="rotate-hint">
+    <div class="rotate-phone">▭</div>
+    <p>横屏体验更佳</p>
+    <span>仍可竖屏游玩</span>
+  </div>
+</div>
+
+<script src="js/util.js?v=67"></script>
+<script src="js/audio.js?v=67"></script>
+<script src="js/fx.js?v=67"></script>
+<script src="js/rig.js?v=67"></script>
+<script src="js/data.js?v=67"></script>
+<script src="js/background.js?v=67"></script>
+<script src="js/entities.js?v=67"></script>
+<script src="js/game.js?v=67"></script>
+<script src="js/ui.js?v=67"></script>
+<script src="js/main.js?v=67"></script>
+</body>
+</html>
