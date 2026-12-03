@@ -41,7 +41,7 @@
           im.src = srcs[idx];
         };
         if (inline[id]) tryLoad([inline[id]], 0);
-        else tryLoad(id.indexOf('boss') === 0 ? [`portraits/${id}.jpg`, `portraits/${id}.webp`, `portraits/${id}.png`] : [`portraits/${id}.webp`, `portraits/${id}.png`, `portraits/${id}.jpg`], 0);
+        else tryLoad((id.indexOf('boss') === 0 ? [`portraits/${id}.jpg`, `portraits/${id}.webp`, `portraits/${id}.png`] : [`portraits/${id}.webp`, `portraits/${id}.png`, `portraits/${id}.jpg`]).map(u => u + '?v=93'), 0);
       });
     },
     get(id) {
@@ -582,6 +582,13 @@
       const wrap = $('#roster');
       if (!wrap) return;
       const tab = this.galleryTab || 'heroes';
+      const tabLabel = (key, label) => {
+        const b = document.querySelector(`#gallery-tabs [data-tab="${key}"]`);
+        if (b) b.textContent = label;
+      };
+      tabLabel('heroes', `主角 · ${D.CHAR_LIST.length}`);
+      tabLabel('enemies', `敌兵 · ${Object.keys(D.ENEMIES).length}`);
+      tabLabel('bosses', `首领 · ${MAJOR_BOSS_GALLERY.length}`);
       wrap.classList.toggle('roster-enemies', tab === 'enemies');
       wrap.classList.toggle('roster-bosses', tab === 'bosses');
       let items = [];

@@ -2337,3 +2337,14 @@ ul { margin: 0; padding: 0; list-style: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* 敌兵图鉴：桌面端一屏展示全部兵种 */
+@media (min-width: 1100px) {
+  .roster.roster-enemies { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+  .roster.roster-enemies .char-card { height: 176px; }
+  .roster.roster-enemies .card-foot b { font-size: 15px; }
+  .roster.roster-enemies .card-tag { font-size: 10px; }
+}
+@media (min-width: 1100px) {
+  .roster.roster-enemies .card-tag { display: none; }
+}
