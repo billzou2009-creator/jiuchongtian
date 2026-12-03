@@ -15,6 +15,7 @@
   const PORTRAIT_IDS = [
     'chixiao', 'qinglan', 'xuantie', 'bailu',
     'thug', 'blade', 'archer', 'shield', 'bomber', 'flyer', 'mage', 'assassin',
+    'spear', 'hammer', 'monk', 'flame', 'frost', 'reaper',
     'bossLava', 'bossFrost', 'bossVoid',
     'bossChilian', 'bossGuixu', 'bossLinyu', 'bossTaixu', 'bossZhuoyuan', 'bossZhongyan'
   ];

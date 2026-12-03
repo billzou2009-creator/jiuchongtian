@@ -310,8 +310,8 @@
         // 刷怪
         if (this.spawnQueue.length) {
           this.spawnTimer -= dt;
-          if (this.spawnTimer <= 0 && this.countAliveEnemies() < 5) {
-            this.spawnTimer = 0.62;
+          if (this.spawnTimer <= 0 && this.countAliveEnemies() < 7) {
+            this.spawnTimer = 0.48;
             const type = this.spawnQueue.shift();
             this.spawnEnemy(type);
           }
@@ -346,6 +346,13 @@
       const level = this.level;
       const seg = level.rush[index];
       if (!seg) return;
+      if (this.bg && this.bg.setChapter) {
+        const chNow = Math.min(9, Math.floor(index / 3) + 1);
+        this.bg.setChapter(chNow);
+        if (index % 3 === 2 && chNow < 9 && this.bg.preloadChapter) {
+          this.bg.preloadChapter(chNow + 1);
+        }
+      }
       const trigger = this.rushTrigger(index);
       const isPack = seg.kind === 'elitePack';
       const w = isPack ? 720 : 580;
@@ -535,6 +542,9 @@
           this.bossStarted = false;
           this.arena = null;
           this.rushWait = 1.4;
+          if (this.rushCleared % 3 === 0 && this.bg && this.bg.setChapter) {
+            this.bg.setChapter(Math.min(9, Math.floor(this.rushIndex / 3) + 1));
+          }
           const nextSeg = this.level.rush[this.rushIndex];
           const nextHint = nextSeg && nextSeg.kind === 'major' ? '前方守关大首领压阵 · 整备前行' : '回廊稍作喘息 · 继续向前';
           SQ.UI.showArrow(true);

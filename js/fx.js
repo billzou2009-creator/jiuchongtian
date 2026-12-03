@@ -11,7 +11,7 @@
   const VFX_SHEET_IDS = [
     'chixiao', 'qinglan', 'xuantie', 'bailu', 'hit', 'boss',
     'bossChilian', 'bossGuixu', 'bossLinyu', 'bossTaixu', 'bossZhuoyuan', 'bossZhongyan',
-    'eliteMelee', 'eliteRanged'
+    'eliteMelee', 'eliteRanged', 'mobMelee', 'mobMagic'
   ];
 
   const FX = {
@@ -53,7 +53,7 @@
           });
         };
         if (HERO_VFX_IDS[id]) {
-          for (let part = 0; part < 3; part++) {
+          if (inline[id + '_hd0'] || inline[id + '_hd1'] || inline[id + '_hd2']) for (let part = 0; part < 3; part++) {
             const kHd = `${id}_hd${part}`;
             const srcsHd = inline[kHd] ? [inline[kHd]] : [`vfx/${kHd}.webp`, `vfx/${kHd}.png`, `vfx/${kHd}.jpg`];
             loadFirst(srcsHd, 0, (im) => {

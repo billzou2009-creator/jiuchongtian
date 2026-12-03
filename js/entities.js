@@ -1376,12 +1376,12 @@
     locomote(dt, p, dist, dx, slow) {
       const cfg = this.cfg;
       const dir = dx >= 0 ? 1 : -1;
-      if (cfg.kind === 'ranged' || cfg.kind === 'caster') {
+      if (cfg.kind === 'ranged' || cfg.kind === 'caster' || cfg.kind === 'flame' || cfg.kind === 'frost') {
         const prefer = cfg.prefer || 300;
         if (dist < prefer * 0.62) this.vx = U.approach(this.vx, -dir * this.speed * slow, 1600 * dt);
         else if (dist > prefer * 1.15) this.vx = U.approach(this.vx, dir * this.speed * slow, 1600 * dt);
         else this.vx = U.approach(this.vx, dir * this.speed * slow * 0.25, 1200 * dt);
-        if (cfg.kind === 'caster' && this.blinkCd > 0) {
+        if ((cfg.kind === 'caster' || cfg.kind === 'frost') && this.blinkCd > 0) {
           this.blinkCd -= dt;
           if (dist < 120 && this.blinkCd <= 0) {
             FX.burst(this.x, this.y - 45, { count: 14, color: ['#8f7ce8', '#d8d0ff'], speed: 200, life: 0.4, size: 3, grav: 0 });
@@ -1397,16 +1397,17 @@
         if (dist > 120) this.vx = U.approach(this.vx, dir * this.speed * slow, 1200 * dt);
         else this.vx = U.approach(this.vx, 0, 1400 * dt);
         this.vy = 0;
-      } else if (cfg.kind === 'assassin' && this.blinkCd > 0) {
+      } else if ((cfg.kind === 'assassin' || cfg.kind === 'reaper') && this.blinkCd > 0) {
         this.blinkCd -= dt;
-        if (dist > 190 && this.blinkCd <= 0 && !this.dead) {
+        if (dist > 210 && this.blinkCd <= 0 && !this.dead) {
           FX.ghost(SQ.Rig.snapshot(this), { life: 0.3, alpha: 0.4 });
-          this.x = U.clamp(p.x - p.facing * 60, this.bounds().min, this.bounds().max);
+          const offset = cfg.kind === 'reaper' ? 105 : 60;
+          this.x = U.clamp(p.x - p.facing * offset, this.bounds().min, this.bounds().max);
           this.facing = p.facing;
-          this.blinkCd = 3.4;
-          this.attackCd = Math.min(this.attackCd, 0.2);
+          this.blinkCd = cfg.blink || 3.4;
+          this.attackCd = Math.min(this.attackCd, 0.24);
           this.hitstun = 0;
-          FX.burst(this.x, this.y - 45, { count: 14, color: ['#d94f6e', '#ffc3d2'], speed: 220, life: 0.4, size: 3, grav: 0 });
+          FX.burst(this.x, this.y - 45, { count: 14, color: [this.color, this.accent], speed: 220, life: 0.4, size: 3, grav: 0 });
           SQ.Audio.play('wind');
         }
         if (dist > cfg.range * 0.8) this.vx = U.approach(this.vx, dir * this.speed * slow, 2200 * dt);
@@ -1420,7 +1421,7 @@
 
     canAttack(dist, p) {
       const cfg = this.cfg;
-      if (cfg.kind === 'ranged' || cfg.kind === 'caster') return dist < cfg.range * 0.85 && dist > 90;
+      if (cfg.kind === 'ranged' || cfg.kind === 'caster' || cfg.kind === 'flame' || cfg.kind === 'frost') return dist < cfg.range * 0.85 && dist > 85;
       if (cfg.kind === 'bomber') return dist < 78;
       if (cfg.kind === 'flyer') return dist < 150;
       return dist < cfg.range * 1.05 && Math.abs(p.y - this.y) < 120;
@@ -1504,6 +1505,73 @@
         FX.ghost(SQ.Rig.snapshot(this), { life: 0.28, alpha: 0.4 });
         this.strike(40, p.facing, 1.1);
         this.vx = 0;
+      } else if (cfg.kind === 'spear') {
+        // 长枪直刺冲锋
+        this.vx = dir * (cfg.lunge || 520);
+        FX.spriteFx('mobMelee', 0, this.x + dir * 72, this.y - 56, { dir, size: 220, life: 0.28, vx: dir * 160 });
+        if (Math.abs(p.x - this.x) < cfg.range + 34 && Math.abs((p.y - 55) - (this.y - 55)) < 96) {
+          G.hurtPlayer(this.damage, this.x, { knock: 240 });
+        }
+        SQ.Audio.play('heavySwing');
+      } else if (cfg.kind === 'heavy') {
+        // 重锤砸地 + 冲击波
+        this.vx = 0;
+        FX.spriteFx('mobMelee', 1, this.x + dir * 34, GROUND - 8, { dir, size: 270, life: 0.42, anchorY: 0.85 });
+        G.spawnShockwave(this.x + dir * 24, dir, { damage: this.damage * 0.82, speed: 460, color: '#ffd08a', owner: 'enemy' });
+        if (Math.abs(p.x - this.x) < cfg.range + 42 && p.y > GROUND - 95) {
+          G.hurtPlayer(this.damage * 1.12, this.x, { knock: 290 });
+        }
+        G.shake(9);
+        SQ.Audio.play('heavy');
+      } else if (cfg.kind === 'whirl') {
+        // 狂僧旋风突进
+        this.vx = dir * 360;
+        this._whirlTick = 0;
+        FX.spriteFx('mobMelee', 2, this.x, this.y - 56, { dir, size: 230, life: 0.44, vx: dir * 220 });
+        SQ.Audio.play('wind');
+      } else if (cfg.kind === 'flame') {
+        // 火铳手三发扇形烈焰弹
+        const sy = this.y - 60;
+        const baseAng = Math.atan2((p.y - 55) - sy, p.x - this.x);
+        const sp = cfg.projSpeed || 460;
+        FX.spriteFx('mobMagic', 0, this.x + dir * 48, sy, { dir, size: 195, life: 0.30 });
+        for (let k = -1; k <= 1; k++) {
+          const ang = baseAng + k * 0.16;
+          G.spawnProjectile({
+            x: this.x + dir * 22, y: sy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+            r: 8, damage: this.damage * 0.72, owner: 'enemy', life: 1.6, color: '#ff8a3a',
+            type: 'fireFist', knock: 80
+          });
+        }
+        SQ.Audio.play('fire');
+      } else if (cfg.kind === 'frost') {
+        // 寒冰巫双发冰锥 + 脚下凝结寒冰阵
+        const sy = this.y - 68;
+        const baseAng = Math.atan2((p.y - 55) - sy, p.x - this.x);
+        const sp = cfg.projSpeed || 390;
+        FX.spriteFx('mobMagic', 1, this.x + dir * 36, sy, { dir, size: 210, life: 0.36 });
+        for (let k = -1; k <= 1; k += 2) {
+          const ang = baseAng + k * 0.1;
+          G.spawnProjectile({
+            x: this.x + dir * 18, y: sy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+            r: 9, damage: this.damage * 0.78, owner: 'enemy', life: 2.0, color: '#8fdcff',
+            type: 'ice', knock: 70
+          });
+        }
+        if (G.hazards.length < 5) {
+          G.hazards.push({ x: U.clamp(p.x, this.bounds().min + 40, this.bounds().max - 40), t: 3.4, max: 3.4, damage: this.damage * 0.42, tick: 0.7 });
+          FX.spriteFx('mobMagic', 2, p.x, GROUND - 8, { dir: 1, size: 190, life: 0.42, anchorY: 0.85 });
+        }
+        SQ.Audio.play('ice');
+      } else if (cfg.kind === 'reaper') {
+        // 勾魂使锁链镰刀远距横扫
+        this.vx = dir * 220;
+        FX.spriteFx('mobMelee', 3, this.x + dir * 78, this.y - 58, { dir, size: 255, life: 0.34 });
+        FX.spriteFx('mobMagic', 3, this.x + dir * 82, this.y - 58, { dir, size: 240, life: 0.34 });
+        if (Math.abs(p.x - this.x) < cfg.range + 30 && Math.abs((p.y - 55) - (this.y - 55)) < 110) {
+          G.hurtPlayer(this.damage * 1.05, this.x, { knock: -110 });
+        }
+        SQ.Audio.play('heavySwing');
       }
     }
 
@@ -1523,8 +1591,16 @@
 
     activeUpdate(dt, p, dist, dx) {
       const cfg = this.cfg;
-      if (cfg.kind === 'dash' || cfg.kind === 'shield') {
+      if (cfg.kind === 'dash' || cfg.kind === 'shield' || cfg.kind === 'spear' || cfg.kind === 'reaper') {
         this.vx *= Math.pow(0.02, dt);
+      } else if (cfg.kind === 'whirl') {
+        this._whirlTick = (this._whirlTick || 0) - dt;
+        if (this._whirlTick <= 0) {
+          this._whirlTick = 0.2;
+          if (Math.abs(p.x - this.x) < cfg.range + 26 && Math.abs((p.y - 55) - (this.y - 55)) < 100) {
+            SQ.game.hurtPlayer(this.damage * 0.65, this.x, { knock: 130 });
+          }
+        }
       } else if (cfg.kind === 'flyer') {
         if (!this.diveHit && Math.abs(p.x - this.x) < 46 && Math.abs((p.y - 50) - (this.y - 50)) < 70) {
           this.diveHit = true;

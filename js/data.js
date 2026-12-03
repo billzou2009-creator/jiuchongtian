@@ -140,6 +140,42 @@
       hp: 45, damage: 14, speed: 268, scale: 1.0, stroke: 5.4,
       range: 82, attackCd: 2.4, windup: 0.4, active: 0.18, recover: 0.6,
       score: 70, poise: 0.15, weight: 0.9, blink: 3.2
+    },
+    spear: {
+      id: 'spear', name: '长枪兵', appearance: 'spear', kind: 'spear',
+      hp: 58, damage: 12, speed: 182, scale: 1.04, stroke: 5.8,
+      range: 138, attackCd: 1.85, windup: 0.44, active: 0.24, recover: 0.62,
+      score: 55, poise: 0.2, weight: 1.1, lunge: 520
+    },
+    hammer: {
+      id: 'hammer', name: '重锤力士', appearance: 'hammer', kind: 'heavy',
+      hp: 132, damage: 17, speed: 96, scale: 1.16, stroke: 6.6,
+      range: 92, attackCd: 2.9, windup: 0.78, active: 0.24, recover: 0.95,
+      score: 85, poise: 0.75, weight: 1.7
+    },
+    monk: {
+      id: 'monk', name: '狂僧', appearance: 'monk', kind: 'whirl',
+      hp: 68, damage: 11, speed: 224, scale: 1.04, stroke: 5.8,
+      range: 96, attackCd: 2.1, windup: 0.42, active: 0.46, recover: 0.68,
+      score: 68, poise: 0.3, weight: 1.05
+    },
+    flame: {
+      id: 'flame', name: '火铳手', appearance: 'flame', kind: 'flame',
+      hp: 44, damage: 10, speed: 128, scale: 1.0, stroke: 5.6,
+      range: 420, prefer: 280, attackCd: 2.5, windup: 0.7, active: 0.16, recover: 0.76,
+      score: 65, poise: 0.05, weight: 0.95, projSpeed: 460
+    },
+    frost: {
+      id: 'frost', name: '寒冰巫', appearance: 'frost', kind: 'frost',
+      hp: 50, damage: 11, speed: 116, scale: 1.02, stroke: 5.6,
+      range: 480, prefer: 320, attackCd: 2.9, windup: 0.76, active: 0.18, recover: 0.82,
+      score: 75, poise: 0.1, weight: 1.0, projSpeed: 390, blink: 3.6
+    },
+    reaper: {
+      id: 'reaper', name: '勾魂使', appearance: 'reaper', kind: 'reaper',
+      hp: 62, damage: 15, speed: 238, scale: 1.05, stroke: 5.6,
+      range: 152, attackCd: 2.25, windup: 0.48, active: 0.24, recover: 0.66,
+      score: 80, poise: 0.22, weight: 0.95, blink: 3.8
     }
   };
 
@@ -360,7 +396,8 @@
       "blade",
       "archer",
       "shield",
-      "thug"
+      "thug",
+      "spear"
     ],
     "major": "frost",
     "levels": [
@@ -407,7 +444,8 @@
       "thug",
       "bomber",
       "shield",
-      "blade"
+      "blade",
+      "hammer"
     ],
     "major": "void",
     "levels": [
@@ -454,7 +492,8 @@
       "shield",
       "blade",
       "mage",
-      "archer"
+      "archer",
+      "monk"
     ],
     "major": "chilian",
     "levels": [
@@ -501,7 +540,8 @@
       "flyer",
       "blade",
       "assassin",
-      "archer"
+      "archer",
+      "flame"
     ],
     "major": "guixu",
     "levels": [
@@ -548,7 +588,8 @@
       "assassin",
       "mage",
       "shield",
-      "archer"
+      "archer",
+      "frost"
     ],
     "major": "linyu",
     "levels": [
@@ -595,7 +636,8 @@
       "assassin",
       "blade",
       "mage",
-      "archer"
+      "archer",
+      "reaper"
     ],
     "major": "taixu",
     "levels": [
@@ -642,7 +684,9 @@
       "shield",
       "archer",
       "flyer",
-      "mage"
+      "mage",
+      "spear",
+      "hammer"
     ],
     "major": "zhuoyuan",
     "levels": [
@@ -691,7 +735,9 @@
       "shield",
       "archer",
       "blade",
-      "flyer"
+      "flyer",
+      "monk",
+      "reaper"
     ],
     "major": "zhongyan",
     "levels": [
@@ -729,7 +775,24 @@
   }
 ];
 
-  const BASE_TITLES = { blade: '刀客', archer: '猎手', shield: '守卫', mage: '术士', assassin: '刺客', bomber: '爆破手', flyer: '翼手', thug: '打手' };
+  // 将 6 种新小怪融入各章出怪池，让每一章的敌人组合更丰富
+  const EXTRA_POOLS = [
+    ['spear'],
+    ['spear', 'monk'],
+    ['flame', 'hammer'],
+    ['spear', 'hammer', 'monk'],
+    ['frost', 'spear'],
+    ['frost', 'hammer', 'reaper'],
+    ['reaper', 'monk', 'flame'],
+    ['spear', 'hammer', 'flame', 'frost'],
+    ['reaper', 'frost', 'flame', 'monk', 'hammer']
+  ];
+  CHAPTER_DEFS.forEach((ch, ci) => {
+    const extra = EXTRA_POOLS[ci] || [];
+    extra.forEach(t => { if (ch.pool.indexOf(t) < 0) ch.pool.push(t); });
+  });
+
+  const BASE_TITLES = { blade: '刀客', archer: '猎手', shield: '守卫', mage: '术士', assassin: '刺客', bomber: '爆破手', flyer: '翼手', thug: '打手', spear: '枪卫', hammer: '力士', monk: '狂僧', flame: '火铳手', frost: '寒巫', reaper: '勾魂使' };
   const ELITE_PALETTE = ['#e2604c', '#83c98c', '#8fa9c4', '#d8c8ff', '#d94f6e', '#ffb066', '#8fd0c0', '#c9a6ff'];
 
   function cnNum(n) {
@@ -750,7 +813,8 @@
       const last = width - 1700;
       const waves = [];
       for (let w = 0; w < 5; w++) {
-        const n = 2 + ((li + w) % 3) + (ci >= 6 ? 1 : 0);
+        // 每段小怪数量提升至 4–8 只（前期 4–6 只，中期 5–7 只，后期 6–8 只）
+        const n = 4 + ((li + w) % 3) + (ci >= 3 ? 1 : 0) + (ci >= 6 ? 1 : 0);
         const enemies = [];
         for (let k = 0; k < n; k++) enemies.push(ch.pool[(w * 2 + k + li) % ch.pool.length]);
         waves.push({ at: Math.round(first + (last - first) * w / 4), width: 640, enemies });

@@ -63,66 +63,128 @@
     }
   };
 
+  const CHAPTER_THEMES = ['', 'village', 'bamboo', 'lava', 'ruins', 'ice', 'frostTemple', 'bloodmoon', 'skyfortress', 'sanctum'];
+
   function Background(level) {
     this.level = level;
-    this.theme = THEMES[level.theme] || THEMES.village;
+    // 第十章「万首回廊」从第一章背景起，每过 3 段切换下一章背景（共 9 章）
+    this.aiChapter = level.bossRush ? 1 : Math.min(level.chapterId || 1, 9);
+    this.themeKey = level.bossRush ? CHAPTER_THEMES[1] : (level.theme || CHAPTER_THEMES[this.aiChapter] || 'village');
+    this.theme = THEMES[this.themeKey] || THEMES.village;
     this.time = 0;
+    this._framePos = 0;
     this._weather = [];
     this._w = 0;
     this._h = 0;
     this.aiBg = null;
     this.aiBgFrames = [];
     this.aiBg2x2Sheets = [];
-    this.aiChapter = Math.min(level.chapterId || 1, 9);
-    // 优先加载多张 2×2 高清分表序列 chN_2x2_0..15（每张4帧，支持最多64帧流畅循环），其次单张/旧版拼图
-    this.aiBgGrid = this.aiChapter === 1 ? 2 : 5;
+    this.aiBgGrid = 2;
+    this._loadGen = 0;
+    this._prevBg = null;
+    this._fadeT = 0;
+    this._preloaded = {};
+    this._loadChapterAssets(this.aiChapter);
+  }
+
+  Background.prototype._loadChapterAssets = function (chId) {
+    const gen = ++this._loadGen;
+    this.aiBg = null;
+    this.aiBgFrames = [];
+    this.aiBg2x2Sheets = [];
+    this.aiBgGrid = 2;
+    this._framePos = 0;
     const inlineBgs = window.SQ_INLINE_BGS || {};
+    const seqCount = 15;
+    const sheets2x2 = new Array(seqCount);
+    const syncPrefix = () => {
+      const list = [];
+      for (let i = 0; i < seqCount; i++) {
+        if (sheets2x2[i]) list.push(sheets2x2[i]);
+        else break;
+      }
+      if (list.length) {
+        this.aiBg2x2Sheets = list;
+        this.aiBg = list[0];
+        this.aiBgGrid = 2;
+      }
+    };
+    const cached = this._preloaded[chId];
+    if (cached && cached.length) {
+      for (let i = 0; i < cached.length; i++) {
+        if (cached[i]) {
+          sheets2x2[i] = cached[i];
+          this._stabilizeSheet(cached[i], 2, i === 0);
+        }
+      }
+      syncPrefix();
+      if (this.aiBg2x2Sheets.length >= seqCount) return;
+    }
     const loadFirst = (srcs, idx, onOk, onFail) => {
+      if (gen !== this._loadGen) return;
       if (idx >= srcs.length) { if (onFail) onFail(); return; }
       const im = new Image();
-      im.onload = () => onOk(im);
-      im.onerror = () => loadFirst(srcs, idx + 1, onOk, onFail);
+      im.onload = () => { if (gen === this._loadGen) onOk(im); };
+      im.onerror = () => { if (gen === this._loadGen) loadFirst(srcs, idx + 1, onOk, onFail); };
       im.src = srcs[idx];
     };
-    const key = this.aiChapter === 1 ? 'ch1' : ('ch' + this.aiChapter + '_anim5');
-    const fallbackSrcs = inlineBgs[key]
-      ? [inlineBgs[key]]
-      : [`backgrounds/${key}.webp`, `backgrounds/${key}.png`, `backgrounds/${key}.jpg`];
-    const fallback = () => {
-      loadFirst(fallbackSrcs, 0, (im) => {
-        this.aiBg = im;
-        this.aiBgFrames = [];
-        this.aiBgGrid = this.aiChapter === 1 ? 2 : 5;
-        this._stabilizeSheet(im, this.aiBgGrid, true);
-      });
-    };
-    const seqCounts = { 1: 15, 2: 15, 3: 15, 4: 15, 5: 15, 6: 15, 7: 15, 8: 15, 9: 15 };
-    const seqCount = seqCounts[this.aiChapter] || 0;
-    if (!seqCount) {
-      fallback();
-      return;
-    }
-    // 章节 2×2 高清分表序列（最多 15 张 / 60 帧，缺张自动截断）
-    const sheets2x2 = [];
-    const load2x2 = (si) => {
-      if (si >= seqCount) return;
-      const sk = 'ch' + this.aiChapter + '_2x2_' + si;
+    const loadOne = (si, onDone) => {
+      if (sheets2x2[si]) { if (onDone) onDone(); return; }
+      const sk = 'ch' + chId + '_2x2_' + si;
       const srcs = inlineBgs[sk]
         ? [inlineBgs[sk]]
         : [`backgrounds/${sk}.webp`, `backgrounds/${sk}.png`, `backgrounds/${sk}.jpg`];
       loadFirst(srcs, 0, (im) => {
         sheets2x2[si] = im;
-        this.aiBg2x2Sheets = sheets2x2.filter(Boolean);
-        this.aiBg = this.aiBg2x2Sheets[0];
-        this.aiBgGrid = 2;
         this._stabilizeSheet(im, 2, si === 0);
-        load2x2(si + 1);
-      }, () => {
-        if (si === 0) fallback();
-      });
+        syncPrefix();
+        if (onDone) onDone();
+      }, () => { if (onDone) onDone(); });
     };
-    load2x2(0);
-  }
+    // 首张优先立即出画，其余 14 张并行加载，彻底避免串行等待与跳帧
+    loadOne(0, () => {
+      if (gen !== this._loadGen) return;
+      for (let si = 1; si < seqCount; si++) loadOne(si);
+    });
+  };
+
+  /* 提前预载下一章素材（第十章万首回廊切章 0 延迟） */
+  Background.prototype.preloadChapter = function (chId) {
+    const target = Math.max(1, Math.min(9, chId | 0));
+    if (this._preloaded[target]) return;
+    const inlineBgs = window.SQ_INLINE_BGS || {};
+    const arr = new Array(15);
+    this._preloaded[target] = arr;
+    for (let si = 0; si < 15; si++) {
+      const sk = 'ch' + target + '_2x2_' + si;
+      const im = new Image();
+      im.onload = () => { arr[si] = im; };
+      im.src = inlineBgs[sk] || `backgrounds/${sk}.webp`;
+    }
+  };
+
+  Background.prototype.setChapter = function (chId) {
+    const nextCh = Math.max(1, Math.min(9, chId | 0));
+    if (nextCh === this.aiChapter) return;
+    const oldCh = this.aiChapter;
+    if (this.aiBg) {
+      this._prevBg = {
+        aiBg: this.aiBg,
+        aiBgFrames: this.aiBgFrames.slice(),
+        aiBg2x2Sheets: this.aiBg2x2Sheets.slice(),
+        aiBgGrid: this.aiBgGrid,
+        time: this.time,
+        framePos: this._framePos
+      };
+      this._fadeT = 1.0;
+    }
+    this.aiChapter = nextCh;
+    this.themeKey = CHAPTER_THEMES[nextCh] || 'village';
+    this.theme = THEMES[this.themeKey] || THEMES.village;
+    if (this._w && this._h) this._initWeather(this._w, this._h);
+    this._loadChapterAssets(nextCh);
+    if (this._preloaded[oldCh]) delete this._preloaded[oldCh];
+  };
 
   /* 自动防抖配准：将同一章节所有分帧与首帧做像素级平移对齐，彻底消除 AI 切帧抖动 */
   const _stabCache = new WeakMap();
@@ -260,7 +322,16 @@
   };
 
   Background.prototype.draw = function (ctx, w, h, cam, scale, dt) {
-    this.time += dt || 0;
+    const step = dt || 0;
+    this.time += step;
+    const total2x2 = (this.aiBg2x2Sheets && this.aiBg2x2Sheets.length) ? this.aiBg2x2Sheets.length * 4 : 0;
+    if (total2x2 >= 4) {
+      this._framePos = (this._framePos + step * 4.5) % total2x2;
+    }
+    if (this._fadeT > 0 && this.aiBg) {
+      this._fadeT = Math.max(0, this._fadeT - step / 1.2);
+      if (this._fadeT <= 0) this._prevBg = null;
+    }
     if (!this._w) { this._w = w; this._h = h; this._initWeather(w, h); }
     if (Math.abs(w - this._w) > 2 || Math.abs(h - this._h) > 2) {
       this._w = w; this._h = h;
@@ -269,7 +340,7 @@
     const horizon = (SQ.GROUND_Y - cam.y) * scale;
     const camX = cam.x;
 
-    if (this.aiBg) {
+    if (this.aiBg || this._prevBg) {
       this._drawAIBackdrop(ctx, w, h, cam, scale);
     } else {
       const sky = ctx.createLinearGradient(0, 0, 0, Math.max(horizon + 40, h * 0.6));
@@ -283,17 +354,17 @@
     this._drawWeather(ctx, w, h, camX, scale, dt);
   };
 
-  /* 动态章节背景：支持 1×1 整幅高清原画（微视差+呼吸光影）或 5×5 / 2×2 帧间插值 */ 
-  Background.prototype._drawAIBackdrop = function (ctx, w, h, cam) {
-    const im = this.aiBg;
+  Background.prototype._drawBackdropLayer = function (ctx, w, h, cam, st, alphaMul) {
+    const im = st.aiBg;
     if (!im) return;
     const iw = im.naturalWidth || im.width;
     const ih = im.naturalHeight || im.height;
-    const grid = this.aiBgGrid || 5;
+    const grid = st.aiBgGrid || 5;
     const cw = iw / grid, ch = ih / grid;
     const aspect = cw / Math.max(1, ch);
     const viewAspect = w / Math.max(1, h);
-    const zoom = grid === 1 ? (1.07 + Math.sin(this.time * 0.35) * 0.012) : 1.06;
+    const tNow = st.time != null ? st.time : this.time;
+    const zoom = grid === 1 ? (1.07 + Math.sin(tNow * 0.35) * 0.012) : 1.08;
     let dw, dh;
     if (viewAspect > aspect) {
       dw = w * zoom;
@@ -302,67 +373,78 @@
       dh = h * zoom;
       dw = dh * aspect;
     }
-    const par = grid === 1 ? -((cam.x / Math.max(1, this.level.width)) - 0.5) * Math.min(w * 0.06, 56) : Math.sin(cam.x * 0.0006) * 7;
+    // 真实镜头横向视差跟随，跑图纵深感更强
+    const par = -((cam.x / Math.max(1, this.level.width)) - 0.5) * Math.min(w * 0.06, 52);
     const dx = (w - dw) * 0.5 + par;
     const dy = (h - dh) * 0.5 - h * 0.01;
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    if (this.aiBg2x2Sheets && this.aiBg2x2Sheets.length >= 2) {
-      const sheets = this.aiBg2x2Sheets;
+    if (st.aiBg2x2Sheets && st.aiBg2x2Sheets.length >= 2) {
+      const sheets = st.aiBg2x2Sheets;
       const total = sheets.length * 4;
-      const fps = 4.5;
-      const fExact = (this.time * fps) % total;
+      const fExact = (st.framePos != null ? st.framePos : this._framePos) % total;
       const f0 = Math.floor(fExact) % total;
       const f1 = (f0 + 1) % total;
       const t = fExact - Math.floor(fExact);
       const blend = t * t * (3 - 2 * t);
       const im0 = sheets[Math.floor(f0 / 4)], c0 = f0 % 4;
       const im1 = sheets[Math.floor(f1 / 4)], c1 = f1 % 4;
-      ctx.globalAlpha = 0.98;
+      ctx.globalAlpha = 0.98 * alphaMul;
       _drawStabilizedCell(ctx, im0, 2, c0, dx, dy, dw, dh);
       if (blend > 0.015) {
-        ctx.globalAlpha = 0.98 * blend;
+        ctx.globalAlpha = 0.98 * blend * alphaMul;
         _drawStabilizedCell(ctx, im1, 2, c1, dx, dy, dw, dh);
       }
     } else if (grid === 1) {
-      const frames = this.aiBgFrames;
+      const frames = st.aiBgFrames;
       if (frames && frames.length >= 2) {
         const n = frames.length;
         const span = (n - 1) * 2;
-        const pos = (this.time * 1.15) % span;
+        const pos = (tNow * 1.15) % span;
         const ping = pos <= (n - 1) ? pos : (span - pos);
         const i0 = Math.min(n - 1, Math.floor(ping));
         const i1 = Math.min(n - 1, i0 + 1);
         const t = ping - i0;
         const blend = t * t * (3 - 2 * t);
         const im0 = frames[i0], im1 = frames[i1];
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = alphaMul;
         ctx.drawImage(im0, 0, 0, im0.naturalWidth || im0.width, im0.naturalHeight || im0.height, dx, dy, dw, dh);
         if (i1 !== i0 && blend > 0.01) {
-          ctx.globalAlpha = blend;
+          ctx.globalAlpha = blend * alphaMul;
           ctx.drawImage(im1, 0, 0, im1.naturalWidth || im1.width, im1.naturalHeight || im1.height, dx, dy, dw, dh);
         }
       } else {
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = alphaMul;
         ctx.drawImage(im, 0, 0, iw, ih, dx, dy, dw, dh);
       }
     } else {
       const total = grid * grid;
       const fps = 4.5;
-      const fExact = (this.time * fps) % total;
+      const fExact = (tNow * fps) % total;
       const f0 = Math.floor(fExact) % total;
       const f1 = (f0 + 1) % total;
       const t = fExact - Math.floor(fExact);
       const blend = t * t * (3 - 2 * t);
-      ctx.globalAlpha = 0.98;
+      ctx.globalAlpha = 0.98 * alphaMul;
       _drawStabilizedCell(ctx, im, grid, f0, dx, dy, dw, dh);
       if (blend > 0.015) {
-        ctx.globalAlpha = 0.98 * blend;
+        ctx.globalAlpha = 0.98 * blend * alphaMul;
         _drawStabilizedCell(ctx, im, grid, f1, dx, dy, dw, dh);
       }
     }
     ctx.restore();
+  };
+
+  /* 动态章节背景：支持 1×1 整幅高清原画（微视差+呼吸光影）或 5×5 / 2×2 帧间插值 + 切章平滑淡入淡出 */ 
+  Background.prototype._drawAIBackdrop = function (ctx, w, h, cam) {
+    if (this.aiBg) {
+      this._drawBackdropLayer(ctx, w, h, cam, this, 1);
+    }
+    if (this._prevBg && this._fadeT > 0.005) {
+      const f = this._fadeT * this._fadeT * (3 - 2 * this._fadeT);
+      this._drawBackdropLayer(ctx, w, h, cam, this._prevBg, f);
+    }
 
     // 地平线章节主题微光，增强景深与层次感
     const rim = ctx.createRadialGradient(w * 0.5, h * 0.62, Math.min(w, h) * 0.08, w * 0.5, h * 0.62, Math.max(w, h) * 0.62);
@@ -475,7 +557,7 @@
   };
 
   Background.prototype._drawDetails = function (ctx, w, h, horizon, camX, scale) {
-    const theme = this.level.theme;
+    const theme = this.themeKey || this.level.theme;
     const par = camX * 0.55 * scale;
     const tileW = 700 * scale;
     const start = -(((par % tileW) + tileW) % tileW) - tileW;
@@ -669,7 +751,7 @@
       ctx.fill();
     }
 
-    if (this.level.theme !== 'lava') {
+    if ((this.themeKey || this.level.theme) !== 'lava') {
       for (let i = 0; i < 3; i++) {
         const fx = ((this.time * (5 + i * 2) + i * w * 0.37) % (w + 400)) - 200;
         const fy = horizon + 20 * scale + i * 12 * scale;

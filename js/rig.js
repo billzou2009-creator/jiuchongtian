@@ -20,6 +20,12 @@
     flyer:     { color: '#b98cf0', accent: '#eadcff', trim: '#8f6ac0', outfit: 'flyer', fly: true },
     mage:      { color: '#8f7ce8', accent: '#d8d0ff', trim: '#6f5cc0', outfit: 'mage' },
     assassin:  { color: '#d94f6e', accent: '#ffc3d2', trim: '#a83950', outfit: 'assassin' },
+    spear:     { color: '#c8a86b', accent: '#fff0c2', trim: '#a88240', outfit: 'blade' },
+    hammer:    { color: '#9c7858', accent: '#ffdcb0', trim: '#d98a4a', outfit: 'armor' },
+    monk:      { color: '#d69c4a', accent: '#ffe6a8', trim: '#b87628', outfit: 'monk' },
+    flame:     { color: '#e66435', accent: '#ffc88a', trim: '#ff5228', outfit: 'archer' },
+    frost:     { color: '#6ec4e8', accent: '#e0f8ff', trim: '#4ea8d4', outfit: 'mage' },
+    reaper:    { color: '#8c5ad6', accent: '#ead8ff', trim: '#b878ff', outfit: 'assassin' },
 
     bossLava:     { color: '#5e2a18', accent: '#ffd08a', trim: '#ff7a33', outfit: 'lava',  boss: true },
     bossFrost:    { color: '#7fc4e0', accent: '#eaffff', trim: '#8fdcff', outfit: 'frost', boss: true },
@@ -44,6 +50,7 @@
   const SPRITE_IDS = [
     'chixiao', 'qinglan', 'xuantie', 'bailu',
     'thug', 'blade', 'archer', 'shield', 'bomber', 'flyer', 'mage', 'assassin',
+    'spear', 'hammer', 'monk', 'flame', 'frost', 'reaper',
     'bossLava', 'bossFrost', 'bossVoid',
     'bossChilian', 'bossGuixu', 'bossLinyu', 'bossTaixu', 'bossZhuoyuan', 'bossZhongyan',
     'eliteBlade', 'eliteArcher', 'eliteShield', 'eliteAssassin', 'eliteMage', 'eliteBomber', 'eliteFlyer'
