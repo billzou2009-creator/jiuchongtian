@@ -238,15 +238,15 @@
     reaper: { seal: '镰', tag: '瞬步 · 勾魂', skill: '幽镰横扫', skillDesc: '瞬步切入中远距离甩出紫焰锁链镰刀，附带回拉压迫感。', lore: '游走血月与无光之地的冥府勾魂使，链镰所及处紫焰缠魂、难逃生天。' }
   };
   const MAJOR_BOSS_GALLERY = [
-    { id: 'bossLava', bossKey: 'lava', seal: '熔', tag: '重装 · 熔岩巨像', lore: '镇守荒村尽头的火山巨像，裂岩之下涌动沸腾熔核，震地与落岩皆可移山。' },
-    { id: 'bossFrost', bossKey: 'frost', seal: '霜', tag: '兽形 · 寒霜巨狼', lore: '盘踞竹海冰渊的极寒狼王，冰晶护肩、利爪撕风，二阶段更显狂暴。' },
-    { id: 'bossVoid', bossKey: 'void', seal: '冥', tag: '虚空 · 无面之尊', lore: '地心深处的无面魔尊，白瓷裂面下独目猩红，巨镰挥落处万物归墟。' },
-    { id: 'bossChilian', bossKey: 'chilian', seal: '炼', tag: '魔炉 · 熔心巨像', lore: '身负赤炼魔炉的重甲巨像，挥舞熔金巨锤砸碎古城断壁，炉火焚骨。' },
-    { id: 'bossGuixu', bossKey: 'guixu', seal: '镜', tag: '归墟 · 镜面魔君', lore: '悬于冰原尽头的归墟之主，背负碎铜古镜，双弯月刃斩开青冥虚影。' },
-    { id: 'bossLinyu', bossKey: 'linyu', seal: '狱', tag: '霜影 · 冰甲亡王', lore: '霜王殿中枯坐千年的冰甲巨剑亡王，一剑挥出万丈寒狱冰刺。' },
-    { id: 'bossTaixu', bossKey: 'taixu', seal: '虚', tag: '天外 · 星骸神使', lore: '血月之巅降临的天外之影，星轨金环绕背，星光长戟贯破长夜。' },
-    { id: 'bossZhuoyuan', bossKey: 'zhuoyuan', seal: '灼', tag: '万炉 · 炎狱古祖', lore: '天守云巅的万炉之祖，背负四座蓝炎魔炉，青金等离子巨剑焚天灭地。' },
-    { id: 'bossZhongyan', bossKey: 'zhongyan', seal: '终', tag: '无光 · 终焉之神', lore: '九章尽头的黑日终焉之神，碎面环伺、银电撕空，以无光巨剑斩断万象。' }
+    { id: 'bossLava', bossKey: 'lava', seal: '熔', tag: '重装 · 熔岩巨像', lore: '镇守荒村尽头的火山巨像，黑曜裂岩之下涌动沸腾熔核，重拳砸地皆可移山。' },
+    { id: 'bossFrost', bossKey: 'frost', seal: '霜', tag: '兽形 · 寒霜狼王', lore: '盘踞竹海冰渊的极寒狼王，霜晶护肩、胸嵌冰核，利爪撕风之际凛冬降临。' },
+    { id: 'bossVoid', bossKey: 'void', seal: '冥', tag: '虚空 · 无面之尊', lore: '地心深处的无面魔尊，双角黑袍缀满紫冥符印，幽紫长镰挥落处万物归墟。' },
+    { id: 'bossChilian', bossKey: 'chilian', seal: '炼', tag: '魔炉 · 熔心巨像', lore: '身负铁栅熔炉的角盔重甲巨像，挥舞炽焰巨锤砸碎古城断壁，炉火焚骨。' },
+    { id: 'bossGuixu', bossKey: 'guixu', seal: '归', tag: '归墟 · 无相魔君', lore: '悬于冰原尽头的归墟之主，头悬荆棘古环，双弯月灵刃斩开青冥虚影。' },
+    { id: 'bossLinyu', bossKey: 'linyu', seal: '狱', tag: '霜影 · 冰甲亡王', lore: '霜王殿中枯坐千年的冠盔冰甲亡王，霜王巨剑挥出万丈寒狱冰刺。' },
+    { id: 'bossTaixu', bossKey: 'taixu', seal: '虚', tag: '天外 · 星骸神使', lore: '血月之巅降临的天外之影，星轨金轮绕背，御使紫金星矛贯破长夜。' },
+    { id: 'bossZhuoyuan', bossKey: 'zhuoyuan', seal: '灼', tag: '万炉 · 龙首古祖', lore: '天守云巅的龙首万炉之祖，背负双座喷焰铁炉，胸燃蓝星、青金巨剑焚天灭地。' },
+    { id: 'bossZhongyan', bossKey: 'zhongyan', seal: '终', tag: '无光 · 终焉之神', lore: '九章尽头的墨衣黑日终焉之神，白面环伺、银电撕空，以无光黑剑斩断万象。' }
   ];
 
   const UI = {

@@ -554,7 +554,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .char-detail {
   position: relative;
   overflow: hidden;
-  flex: 1; min-height: 0;
+  flex: 1 0 230px; min-height: 230px;
   padding: 20px 22px;
   overflow-y: auto;
   display: flex; flex-direction: column;
@@ -1915,9 +1915,21 @@ ul { margin: 0; padding: 0; list-style: none; }
   color: #fff0cb;
   box-shadow: 0 2px 14px rgba(235, 200, 126, 0.16);
 }
+.roster.roster-enemies, .roster.roster-bosses {
+  max-height: clamp(220px, 42vh, 390px);
+  overflow-y: auto; overflow-x: hidden;
+  padding: 4px 6px 4px 2px;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(235, 200, 126, 0.28) transparent;
+}
+.roster.roster-enemies::-webkit-scrollbar, .roster.roster-bosses::-webkit-scrollbar { width: 5px; }
+.roster.roster-enemies::-webkit-scrollbar-thumb, .roster.roster-bosses::-webkit-scrollbar-thumb { background: rgba(235, 200, 126, 0.28); border-radius: 4px; }
 .roster.roster-enemies { grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.roster.roster-enemies .char-card { height: 186px; }
-.roster.roster-bosses { grid-template-columns: repeat(3, 1fr); }
+.roster.roster-enemies .char-card { height: 176px; }
+.roster.roster-bosses { grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.roster.roster-bosses .char-card { height: clamp(168px, 22vh, 210px); }
 
 .md-cast {
   display: flex; align-items: center; gap: 10px;
