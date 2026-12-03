@@ -1274,7 +1274,7 @@
       const postCh1Hp = chIdx >= 1 ? (1.28 + (chIdx - 1) * 0.08) : 1;
       const postCh1Dmg = chIdx >= 1 ? (1.45 + (chIdx - 1) * 0.11) : 1;
       const hpBase = level.id <= 2 ? 1.48 : 1.72;
-      const dmgBase = level.id <= 2 ? 3.2 : 4.2;
+      const dmgBase = chIdx === 0 ? (level.id <= 2 ? 2.15 : 2.48) : 4.2;
       const hpGrow = level.id <= 2 ? (1 + chIdx * 0.38 + liIdx * 0.032) : (1 + chIdx * 0.48 + liIdx * 0.045);
       const dmgGrow = level.id <= 2 ? (1 + chIdx * 0.36 + liIdx * 0.03) : (1 + chIdx * 0.45 + liIdx * 0.042);
       this.maxHp = Math.round(cfg.hp * hpGrow * hpBase * earlyHp * postCh1Hp * (opts.hpMul || 1));
@@ -1802,19 +1802,20 @@
           if (this.rushPack) {
             // 四首齐出：单体血量与伤害适度下调，避免四人秒杀
             this.maxHp = Math.round(baseHp * (1.05 + rushP * 0.55));
-            this.damage = baseDmg * (4.4 + rushP * 1.8);
+            this.damage = baseDmg * (2.75 + rushP * 1.05);
             this.speed = base.speed * 1.12;
           } else {
             this.maxHp = Math.round(baseHp * (2.55 + rushP * 1.15));
-            this.damage = baseDmg * (7.5 + rushP * 2.8);
+            this.damage = baseDmg * (5.0 + rushP * 1.8);
             this.speed = base.speed * 1.24;
           }
         } else {
           const earlyHp = level && level.id === 1 ? 0.68 : (level && level.id === 2 ? 0.80 : 1);
           const earlyDmg = level && level.id === 1 ? 0.65 : (level && level.id === 2 ? 0.78 : 1);
           const eliteHpMul = chIdx >= 1 ? (1.65 + chIdx * 0.34) : 1.45;
+          const eliteDmgMul = chIdx >= 1 ? (4.5 + chIdx * 1.05) : 2.75;
           this.maxHp = Math.round((def.hp || 500) * eliteHpMul * earlyHp);
-          this.damage = (def.damage || 14) * (4.5 + chIdx * 1.05) * earlyDmg;
+          this.damage = (def.damage || 14) * eliteDmgMul * earlyDmg;
           this.speed = base.speed * (chIdx < 2 ? 1.06 : 1.16);
         }
         this.range = base.range * 1.18;
@@ -1846,11 +1847,11 @@
           const baseHp = Math.max(cfg.hp, 2200 + chScale * 280);
           const baseDmg = Math.max(cfg.damage, 24 + chScale * 1.5);
           this.maxHp = Math.round(baseHp * (2.1 + rushP * 0.9));
-          this.damage = baseDmg * (6.2 + rushP * 2.2);
+          this.damage = baseDmg * (3.8 + rushP * 1.2);
           this.speed = 180;
         } else {
           this.maxHp = Math.round(cfg.hp * (1.60 + chIdx * 0.26));
-          this.damage = cfg.damage * (4.8 + chIdx * 1.15);
+          this.damage = cfg.damage * (2.95 + chIdx * 0.68);
           this.speed = chIdx < 2 ? 152 : 172;
         }
         this.phaseRatio = cfg.phase2 || 0.5;
