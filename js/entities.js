@@ -2161,11 +2161,18 @@
 
     chooseAbility(dist) {
       const id = this.def.bossId;
-      const G = SQ.game;
-      let pool;
-      if (id === 'lava' || id === 'chilian' || id === 'zhuoyuan') pool = this.phase2 ? ['slam', 'rocks', 'erupt', 'summon', 'rain'] : ['slam', 'rocks', 'erupt'];
-      else if (id === 'frost' || id === 'linyu') pool = this.phase2 ? ['charge', 'icicles', 'nova', 'blizzard'] : ['charge', 'icicles', 'nova'];
-      else pool = this.phase2 ? ['scythe', 'rain', 'beam', 'summon', 'pull'] : ['scythe', 'rain', 'beam', 'summon'];
+      const POOLS = {
+        lava:     this.phase2 ? ['slam', 'rocks', 'erupt', 'lavaLeap', 'rain'] : ['slam', 'rocks', 'erupt'],
+        frost:    this.phase2 ? ['charge', 'icicles', 'nova', 'wolfPounce', 'blizzard'] : ['charge', 'icicles', 'nova'],
+        void:     this.phase2 ? ['scythe', 'beam', 'pull', 'voidRift', 'summon'] : ['scythe', 'beam', 'summon'],
+        chilian:  this.phase2 ? ['hammerTriple', 'furnaceBreath', 'moltenCage', 'slam', 'rocks'] : ['hammerTriple', 'furnaceBreath', 'slam'],
+        guixu:    this.phase2 ? ['crescentFlurry', 'thornRing', 'mirrorCross', 'pull', 'scythe'] : ['crescentFlurry', 'thornRing', 'scythe'],
+        linyu:    this.phase2 ? ['frostSlash', 'icePillars', 'frostSweep', 'nova', 'blizzard'] : ['frostSlash', 'icePillars', 'nova'],
+        taixu:    this.phase2 ? ['starLance', 'astralOrbit', 'starfallBarrage', 'astralDive', 'beam'] : ['starLance', 'astralOrbit', 'beam'],
+        zhuoyuan: this.phase2 ? ['twinFurnace', 'azureCleave', 'blueStarNova', 'furnaceBreath', 'erupt'] : ['twinFurnace', 'azureCleave', 'erupt'],
+        zhongyan: this.phase2 ? ['eclipseSlash', 'silverLightning', 'maskBarrage', 'blackSun', 'beam'] : ['eclipseSlash', 'silverLightning', 'maskBarrage']
+      };
+      const pool = POOLS[id] || (this.phase2 ? ['scythe', 'rain', 'beam', 'pull'] : ['scythe', 'rain', 'beam']);
       let pick = U.choice(pool);
       let guard = 0;
       while (pick === this.lastAbility && guard++ < 8) pick = U.choice(pool);
@@ -2360,6 +2367,488 @@
         for (let i = 0; i < 4; i++) {
           this.addStep(0.8 + i * 0.3, () => { G.spawnMeteor(G.player.x + U.rand(-80, 80), this.damage * 0.75, false, true); });
         }
+      } else if (name === 'lavaLeap') {
+        // 炎岳二阶：火山坠击（跃空追踪重砸）
+        this.beginAbility('lavaLeap', 2.1);
+        this.addAnim(0, 'cast', 0.45);
+        this.addStep(0.25, () => {
+          G.toastShort(this.name + ' · 火山坠击', 'boss');
+          this.vy = -1050;
+          this.vx = U.clamp((G.player.x - this.x) * 1.4, -760, 760);
+          FX.burst(this.x, GROUND - 8, { count: 22, color: ['#ff7a33', '#ffd08a'], speed: 320, life: 0.5, size: 3.5, grav: 700, shape: 'shard' });
+          SQ.Audio.play('heavySwing');
+        });
+        this.addStep(0.95, () => {
+          this.vx = 0; this.vy = 0; this.y = GROUND;
+          this.setAnim('attack', 0.55, true);
+          FX.spriteFx(this.vfxSheet(), 8, this.x, GROUND - 8, { dir: this.facing, size: 480, life: 0.68, anchorY: 0.88 });
+          FX.ring(this.x, GROUND, { r0: 20, r1: 280, color: '#ff8a3a', life: 0.55, width: 12, squash: 0.22 });
+          G.spawnShockwave(this.x, -1, { damage: this.damage * 1.15, speed: 620, color: '#ff8a3a', big: true, owner: 'enemy' });
+          G.spawnShockwave(this.x, 1, { damage: this.damage * 1.15, speed: 620, color: '#ff8a3a', big: true, owner: 'enemy' });
+          G.damagePlayerInRadius(this.x, 150, this.damage * 1.25, { knock: 320 });
+          G.shake(20); G.hitstop(0.08);
+          SQ.Audio.play('explode');
+        });
+      } else if (name === 'wolfPounce') {
+        // 凛寒二阶：霜狼三连扑袭
+        this.beginAbility('wolfPounce', 2.4);
+        this.addAnim(0, 'cast', 0.4);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 凛冬三连扑', 'boss'); });
+        [0.42, 1.0, 1.58].forEach((t, idx) => {
+          this.addStep(t, () => {
+            const dir = G.player.x >= this.x ? 1 : -1;
+            this.facing = dir;
+            this.setAnim('dash', 0.48, true);
+            this.vx = dir * (1080 + idx * 90);
+            this.charging = 0.4;
+            this.chargeHit = false;
+            FX.ghost(SQ.Rig.snapshot(this), { life: 0.35, alpha: 0.55, tint: '#8fdcff' });
+            FX.spriteFx(this.vfxSheet(), 7, this.x + dir * 40, this.y - 60, { dir, size: 320, life: 0.42, vx: dir * 380 });
+            SQ.Audio.play('wind');
+          });
+          this.addStep(t + 0.4, () => { this.vx *= 0.15; this.charging = 0; });
+        });
+      } else if (name === 'voidRift') {
+        // 玄冥二阶：幽冥三裂隙（延迟预警爆破）
+        this.beginAbility('voidRift', 2.4);
+        this.addAnim(0, 'cast', 1.4);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 幽冥裂隙', 'boss'); });
+        [0.4, 0.78, 1.16].forEach((t) => {
+          this.addStep(t, () => {
+            const rx = U.clamp(G.player.x + U.rand(-55, 55), G.arena.x + 60, G.arena.x + G.arena.w - 60);
+            FX.ring(rx, GROUND - 4, { r0: 95, r1: 18, color: '#c9a6ff', life: 0.62, width: 3.5, squash: 0.25 });
+            FX.ring(rx, GROUND - 4, { r0: 14, r1: 95, color: '#e6d8ff', life: 0.62, width: 2, squash: 0.25 });
+            G.schedule(0.62, () => {
+              if (G.mode !== 'battle' || this.dead) return;
+              FX.spriteFx(this.vfxSheet(), 4, rx, GROUND - 48, { dir: this.facing, size: 320, life: 0.52 });
+              FX.burst(rx, GROUND - 40, { count: 28, color: ['#c9a6ff', '#ffffff', '#5a2a9a'], speed: 360, life: 0.55, size: 3.2, grav: 120, shape: 'shard' });
+              G.damagePlayerInRadius(rx, 88, this.damage * 1.12, { knock: 250 });
+              G.shake(9);
+              SQ.Audio.play('explode');
+            });
+          });
+        });
+      } else if (name === 'hammerTriple') {
+        // 赤炼：熔锤三连震（一步一砸逼近）
+        this.beginAbility('hammerTriple', 2.5);
+        this.addAnim(0, 'cast', 0.45);
+        this.addStep(0.18, () => { G.toastShort(this.name + ' · 熔锤三连震', 'boss'); });
+        [0.52, 1.12, 1.78].forEach((t, idx) => {
+          this.addStep(t - 0.18, () => {
+            const dir = G.player.x >= this.x ? 1 : -1;
+            this.facing = dir;
+            this.vx = dir * 480;
+          });
+          this.addStep(t, () => {
+            this.vx = 0;
+            this.setAnim('attack', 0.48, true);
+            this.animTime = 0.14;
+            const isFinal = idx === 2;
+            const hx = this.x + this.facing * 52;
+            FX.spriteFx(this.vfxSheet(), isFinal ? 8 : 3, hx, GROUND - 8, { dir: this.facing, size: isFinal ? 440 : 320, life: 0.5, anchorY: 0.86 });
+            FX.ring(hx, GROUND, { r0: 14, r1: isFinal ? 220 : 140, color: '#ff7a33', life: 0.42, width: isFinal ? 10 : 6, squash: 0.24 });
+            G.damagePlayerInRadius(hx, isFinal ? 135 : 98, this.damage * (isFinal ? 1.25 : 0.92), { knock: isFinal ? 310 : 210 });
+            if (isFinal) {
+              G.spawnShockwave(hx, -1, { damage: this.damage * 0.95, speed: 580, color: '#ff8a3a', big: true, owner: 'enemy' });
+              G.spawnShockwave(hx, 1, { damage: this.damage * 0.95, speed: 580, color: '#ff8a3a', big: true, owner: 'enemy' });
+            }
+            G.shake(isFinal ? 16 : 9);
+            SQ.Audio.play(isFinal ? 'explode' : 'heavy');
+          });
+        });
+      } else if (name === 'furnaceBreath') {
+        // 赤炼 / 灼渊：炉心炽焰齐射（三波扇形火弹）
+        this.beginAbility('furnaceBreath', 2.2);
+        this.addAnim(0, 'cast', 1.5);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 炉心喷焰', 'boss'); });
+        [0.55, 0.98, 1.42].forEach((t) => {
+          this.addStep(t, () => {
+            const dir = G.player.x >= this.x ? 1 : -1;
+            this.facing = dir;
+            const sy = this.y - 88;
+            const baseAng = Math.atan2((G.player.y - 55) - sy, G.player.x - this.x);
+            FX.spriteFx(this.vfxSheet(), 5, this.x + dir * 52, sy, { dir, size: 280, life: 0.36 });
+            for (let k = -2; k <= 2; k++) {
+              const ang = baseAng + k * 0.14;
+              G.spawnProjectile({
+                x: this.x + dir * 32, y: sy, vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520,
+                r: 10, damage: this.damage * 0.68, owner: 'enemy', life: 1.8,
+                color: this.auraColor || '#ff7a33', type: 'fireFist', knock: 120
+              });
+            }
+            this.setAnim('attack', 0.35, true);
+            G.shake(6);
+            SQ.Audio.play('fire');
+          });
+        });
+      } else if (name === 'moltenCage') {
+        // 赤炼二阶：炼狱火笼（两侧向内合拢火柱）
+        this.beginAbility('moltenCage', 2.5);
+        this.addAnim(0, 'cast', 1.6);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 炼狱火笼', 'boss'); });
+        const cx = G.player.x;
+        [260, 170, 85].forEach((off, idx) => {
+          this.addStep(0.55 + idx * 0.45, () => {
+            [-off, off].forEach(d => {
+              const ex = U.clamp(cx + d, G.arena.x + 40, G.arena.x + G.arena.w - 40);
+              FX.spriteFx(this.vfxSheet(), 3, ex, GROUND - 8, { dir: this.facing, size: 260, life: 0.46, anchorY: 0.88 });
+              G.spawnFirePillar(ex, this.damage * 1.02, true);
+            });
+          });
+        });
+      } else if (name === 'crescentFlurry') {
+        // 无相：双月连斩（去程 + 折返弯月灵刃）
+        this.beginAbility('crescentFlurry', 2.0);
+        this.addAnim(0, 'cast', 0.5);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 归墟双月斩', 'boss'); });
+        [0.48, 0.95].forEach((t, idx) => {
+          this.addStep(t, () => {
+            const dir = G.player.x >= this.x ? 1 : -1;
+            this.facing = dir;
+            this.setAnim('attack', 0.42, true);
+            FX.spriteFx(this.vfxSheet(), idx === 0 ? 0 : 2, this.x + dir * 56, this.y - 68, { dir, size: 340, life: 0.38 });
+            G.spawnProjectile({
+              x: this.x + dir * 36, y: this.y - 62 - idx * 24, vx: dir * 720, vy: 0,
+              r: 28, damage: this.damage * 0.92, owner: 'enemy', life: 1.4,
+              color: '#d8b6ff', type: 'swordWave', knock: 160
+            });
+            SQ.Audio.play('wind');
+          });
+        });
+      } else if (name === 'thornRing') {
+        // 无相：荆棘古环八向刃阵
+        this.beginAbility('thornRing', 2.0);
+        this.addAnim(0, 'cast', 1.1);
+        this.addStep(0.25, () => { G.toastShort(this.name + ' · 荆棘灵环', 'boss'); });
+        this.addStep(0.72, () => {
+          const sy = this.y - 78;
+          FX.spriteFx(this.vfxSheet(), 4, this.x, sy, { dir: this.facing, size: 420, life: 0.55 });
+          FX.ring(this.x, sy, { r0: 20, r1: 220, color: '#d8b6ff', life: 0.48, width: 7 });
+          for (let i = 0; i < 8; i++) {
+            const ang = (i / 8) * Math.PI * 2;
+            G.spawnProjectile({
+              x: this.x, y: sy, vx: Math.cos(ang) * 440, vy: Math.sin(ang) * 440,
+              r: 11, damage: this.damage * 0.72, owner: 'enemy', life: 2.0,
+              color: '#d8b6ff', type: 'dagger', knock: 90
+            });
+          }
+          G.shake(10);
+          SQ.Audio.play('skill');
+        });
+      } else if (name === 'mirrorCross') {
+        // 无相二阶：无相交锋（两端瞬移交叉斩击）
+        this.beginAbility('mirrorCross', 2.3);
+        this.addAnim(0, 'cast', 0.4);
+        this.addStep(0.18, () => { G.toastShort(this.name + ' · 无相交锋', 'boss'); });
+        [0.45, 1.15].forEach((t, idx) => {
+          this.addStep(t, () => {
+            FX.ghost(SQ.Rig.snapshot(this), { life: 0.45, alpha: 0.55, tint: '#d8b6ff' });
+            const leftSide = idx === 0;
+            this.x = leftSide ? G.arena.x + 88 : G.arena.x + G.arena.w - 88;
+            this.facing = leftSide ? 1 : -1;
+            this.setAnim('attack', 0.5, true);
+            FX.spriteFx(this.vfxSheet(), 7, this.x + this.facing * 50, this.y - 64, { dir: this.facing, size: 380, life: 0.46 });
+            G.spawnProjectile({
+              x: this.x + this.facing * 32, y: this.y - 58, vx: this.facing * 780, vy: 0,
+              r: 32, damage: this.damage * 1.0, owner: 'enemy', life: 1.6,
+              color: '#eadcff', type: 'swordWave', knock: 190
+            });
+            G.shake(8);
+            SQ.Audio.play('heavySwing');
+          });
+        });
+      } else if (name === 'frostSlash') {
+        // 凛狱：霜王巨剑斩（宽幅寒冰剑气 + 地面冰浪）
+        this.beginAbility('frostSlash', 1.9);
+        this.addAnim(0, 'cast', 0.7);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 霜王巨剑斩', 'boss'); });
+        this.addStep(0.72, () => {
+          const dir = G.player.x >= this.x ? 1 : -1;
+          this.facing = dir;
+          this.setAnim('attack', 0.55, true);
+          FX.spriteFx(this.vfxSheet(), 0, this.x + dir * 68, this.y - 68, { dir, size: 420, life: 0.46 });
+          G.spawnProjectile({
+            x: this.x + dir * 40, y: this.y - 60, vx: dir * 740, vy: 0,
+            r: 34, damage: this.damage * 1.05, owner: 'enemy', life: 1.5,
+            color: '#b9e8ff', type: 'swordWave', knock: 220
+          });
+          G.spawnShockwave(this.x, dir, { damage: this.damage * 0.92, speed: 520, color: '#8fdcff', big: true, owner: 'enemy' });
+          G.shake(12);
+          SQ.Audio.play('ice');
+        });
+      } else if (name === 'icePillars') {
+        // 凛狱：寒狱冰刺（沿地面由近及远连环冰刺）
+        this.beginAbility('icePillars', 2.4);
+        this.addAnim(0, 'cast', 1.2);
+        const dir = G.player.x >= this.x ? 1 : -1;
+        this.facing = dir;
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 寒狱冰刺', 'boss'); });
+        for (let i = 0; i < 5; i++) {
+          this.addStep(0.55 + i * 0.22, () => {
+            const px = U.clamp(this.x + dir * (110 + i * 95), G.arena.x + 40, G.arena.x + G.arena.w - 40);
+            FX.spriteFx(this.vfxSheet(), 3, px, GROUND - 8, { dir, size: 280, life: 0.48, anchorY: 0.88 });
+            FX.burst(px, GROUND - 16, { count: 18, color: ['#b9e8ff', '#ffffff', '#6fb6e0'], speed: 340, life: 0.5, size: 3, grav: 500, shape: 'shard' });
+            G.damagePlayerInRadius(px, 64, this.damage * 0.96, { knock: 200 });
+            G.shake(6);
+            SQ.Audio.play('ice');
+          });
+        }
+      } else if (name === 'frostSweep') {
+        // 凛狱二阶：极寒剑舞（边线三连高低错落冰剑气）
+        this.beginAbility('frostSweep', 2.5);
+        this.addAnim(0, 'cast', 0.45);
+        this.addStep(0.2, () => {
+          G.toastShort(this.name + ' · 极寒剑舞', 'boss');
+          FX.ghost(SQ.Rig.snapshot(this), { life: 0.4, alpha: 0.5, tint: '#b9e8ff' });
+          const toLeft = G.player.x > G.arena.x + G.arena.w * 0.5;
+          this.x = toLeft ? G.arena.x + 80 : G.arena.x + G.arena.w - 80;
+          this.facing = toLeft ? 1 : -1;
+        });
+        [0.58, 1.05, 1.52].forEach((t, idx) => {
+          this.addStep(t, () => {
+            this.setAnim('attack', 0.4, true);
+            const yOff = idx === 1 ? 115 : 52;
+            FX.spriteFx(this.vfxSheet(), idx === 2 ? 2 : 0, this.x + this.facing * 60, this.y - yOff, { dir: this.facing, size: 360, life: 0.4 });
+            G.spawnProjectile({
+              x: this.x + this.facing * 38, y: this.y - yOff, vx: this.facing * 760, vy: 0,
+              r: 30, damage: this.damage * 0.9, owner: 'enemy', life: 1.6,
+              color: '#b9e8ff', type: 'swordWave', knock: 180
+            });
+            SQ.Audio.play('ice');
+          });
+        });
+      } else if (name === 'starLance') {
+        // 太虚：贯夜星矛（三连超高速狙击星矛）
+        this.beginAbility('starLance', 2.2);
+        this.addAnim(0, 'cast', 1.4);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 贯夜星矛', 'boss'); });
+        [0.55, 0.95, 1.35].forEach((t) => {
+          this.addStep(t, () => {
+            const sy = this.y - 95;
+            const ang = Math.atan2((G.player.y - 55) - sy, G.player.x - this.x);
+            FX.spriteFx(this.vfxSheet(), 5, this.x + this.facing * 45, sy, { dir: this.facing, size: 280, life: 0.34 });
+            G.spawnProjectile({
+              x: this.x + this.facing * 24, y: sy, vx: Math.cos(ang) * 860, vy: Math.sin(ang) * 860,
+              r: 12, damage: this.damage * 0.92, owner: 'enemy', life: 1.6,
+              color: '#eadcff', type: 'ice', knock: 170
+            });
+            this.setAnim('attack', 0.32, true);
+            SQ.Audio.play('crit');
+          });
+        });
+      } else if (name === 'astralOrbit') {
+        // 太虚：星轨轮舞（10枚环形星弹扩散）
+        this.beginAbility('astralOrbit', 2.1);
+        this.addAnim(0, 'cast', 1.2);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 星轨轮舞', 'boss'); });
+        this.addStep(0.72, () => {
+          const sy = this.y - 82;
+          FX.spriteFx(this.vfxSheet(), 6, this.x, sy, { dir: this.facing, size: 460, life: 0.65 });
+          FX.ring(this.x, sy, { r0: 24, r1: 260, color: '#ffe6a8', life: 0.55, width: 6 });
+          for (let i = 0; i < 10; i++) {
+            const ang = (i / 10) * Math.PI * 2 + 0.15;
+            G.spawnProjectile({
+              x: this.x, y: sy, vx: Math.cos(ang) * 340, vy: Math.sin(ang) * 340,
+              r: 11, damage: this.damage * 0.68, owner: 'enemy', life: 2.4,
+              color: i % 2 ? '#ffe6a8' : '#c9a6ff', type: 'darkOrb', knock: 90
+            });
+          }
+          G.shake(9);
+          SQ.Audio.play('skill');
+        });
+      } else if (name === 'starfallBarrage') {
+        // 太虚二阶：星骸坠落（密集星矛雨）
+        this.beginAbility('starfallBarrage', 2.7);
+        this.addAnim(0, 'cast', 1.6);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 星骸坠落', 'boss'); });
+        for (let i = 0; i < 8; i++) {
+          this.addStep(0.45 + i * 0.2, () => {
+            const px = U.clamp(G.player.x + U.rand(-140, 140), G.arena.x + 40, G.arena.x + G.arena.w - 40);
+            G.spawnMeteor(px, this.damage * 0.78, false, false);
+          });
+        }
+      } else if (name === 'astralDive') {
+        // 太虚二阶：天外贯冲（高空瞬移斜向穿刺）
+        this.beginAbility('astralDive', 2.0);
+        this.addAnim(0, 'cast', 0.45);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 天外贯冲', 'boss'); });
+        this.addStep(0.55, () => {
+          const dir = G.player.x >= this.x ? 1 : -1;
+          this.facing = dir;
+          this.setAnim('dash', 0.65, true);
+          this.vx = dir * 1240;
+          this.charging = 0.5;
+          this.chargeHit = false;
+          FX.spriteFx(this.vfxSheet(), 7, this.x + dir * 50, this.y - 68, { dir, size: 400, life: 0.5, vx: dir * 460 });
+          SQ.Audio.play('wind');
+        });
+        this.addStep(1.08, () => {
+          this.vx = 0; this.charging = 0;
+          FX.ring(this.x, GROUND - 10, { r0: 14, r1: 190, color: '#eadcff', life: 0.45, width: 7, squash: 0.28 });
+          G.damagePlayerInRadius(this.x, 125, this.damage * 1.05, { knock: 260 });
+          G.shake(12);
+          SQ.Audio.play('explode');
+        });
+      } else if (name === 'twinFurnace') {
+        // 灼渊：双炉齐发（6颗高抛蓝金熔弹）
+        this.beginAbility('twinFurnace', 2.3);
+        this.addAnim(0, 'cast', 1.4);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 万炉齐发', 'boss'); });
+        [0.52, 0.86, 1.2].forEach((t, idx) => {
+          this.addStep(t, () => {
+            FX.spriteFx(this.vfxSheet(), 5, this.x, this.y - 135, { dir: this.facing, size: 320, life: 0.42 });
+            [-1, 1].forEach(side => {
+              const tx = U.clamp(G.player.x + side * (70 + idx * 65), G.arena.x + 50, G.arena.x + G.arena.w - 50);
+              const sx = this.x + side * 36, sy = this.y - 130;
+              const flight = 0.92;
+              G.spawnProjectile({
+                x: sx, y: sy, vx: (tx - sx) / flight, vy: -0.5 * 1400 * flight, gravity: 1400,
+                r: 16, damage: this.damage * 0.85, owner: 'enemy', life: 2.2,
+                color: side > 0 ? '#67e8f9' : '#ff9b4a', type: 'lavaRock', blast: 82, knock: 210
+              });
+            });
+            SQ.Audio.play('fire');
+          });
+        });
+      } else if (name === 'azureCleave') {
+        // 灼渊：青金焚天斩（前踏巨剑横扫 + 双火柱）
+        this.beginAbility('azureCleave', 2.1);
+        this.addAnim(0, 'cast', 0.65);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 青金焚天斩', 'boss'); });
+        this.addStep(0.72, () => {
+          const dir = G.player.x >= this.x ? 1 : -1;
+          this.facing = dir;
+          this.setAnim('attack', 0.55, true);
+          FX.spriteFx(this.vfxSheet(), 0, this.x + dir * 72, this.y - 72, { dir, size: 440, life: 0.48 });
+          G.spawnProjectile({
+            x: this.x + dir * 42, y: this.y - 64, vx: dir * 760, vy: 0,
+            r: 34, damage: this.damage * 1.05, owner: 'enemy', life: 1.4,
+            color: '#67e8f9', type: 'swordWave', knock: 220
+          });
+          [140, 260].forEach(d => {
+            const ex = U.clamp(this.x + dir * d, G.arena.x + 40, G.arena.x + G.arena.w - 40);
+            G.spawnFirePillar(ex, this.damage * 0.95, true);
+          });
+          G.shake(14);
+          SQ.Audio.play('explode');
+        });
+      } else if (name === 'blueStarNova') {
+        // 灼渊二阶：蓝星聚爆（短牵引 + 全屏蓝星震爆）
+        this.beginAbility('blueStarNova', 2.4);
+        this.addAnim(0, 'cast', 1.1);
+        this.addStep(0.2, () => {
+          G.toastShort(this.name + ' · 蓝星聚爆', 'boss');
+          G.startVoidPull(0.75);
+          FX.ring(this.x, this.y - 75, { r0: 240, r1: 18, color: '#67e8f9', life: 0.78, width: 7 });
+        });
+        this.addStep(1.02, () => {
+          this.setAnim('ult', 0.7, true);
+          FX.spriteFx(this.vfxSheet(), 8, this.x, GROUND - 8, { dir: this.facing, size: 520, life: 0.78, anchorY: 0.88 });
+          FX.ring(this.x, this.y - 60, { r0: 24, r1: 310, color: '#67e8f9', life: 0.6, width: 12 });
+          G.spawnShockwave(this.x, -1, { damage: this.damage * 1.12, speed: 660, color: '#67e8f9', big: true, owner: 'enemy' });
+          G.spawnShockwave(this.x, 1, { damage: this.damage * 1.12, speed: 660, color: '#67e8f9', big: true, owner: 'enemy' });
+          G.damagePlayerInRadius(this.x, 210, this.damage * 1.22, { knock: 340 });
+          G.shake(20); G.hitstop(0.08);
+          SQ.Audio.play('explode');
+        });
+      } else if (name === 'eclipseSlash') {
+        // 终焉：无光三连斩（瞬步逼近三连黑剑斩）
+        this.beginAbility('eclipseSlash', 2.4);
+        this.addAnim(0, 'cast', 0.4);
+        this.addStep(0.16, () => { G.toastShort(this.name + ' · 无光三连斩', 'boss'); });
+        [0.45, 0.98, 1.56].forEach((t, idx) => {
+          this.addStep(t - 0.16, () => {
+            FX.ghost(SQ.Rig.snapshot(this), { life: 0.35, alpha: 0.5, tint: '#f0e4ff' });
+            const side = idx % 2 === 0 ? -1 : 1;
+            this.x = U.clamp(G.player.x + side * 92, G.arena.x + 70, G.arena.x + G.arena.w - 70);
+            this.facing = -side;
+          });
+          this.addStep(t, () => {
+            const isFinal = idx === 2;
+            this.setAnim('attack', 0.45, true);
+            FX.spriteFx(this.vfxSheet(), isFinal ? 2 : 0, this.x + this.facing * 64, this.y - 72, { dir: this.facing, size: isFinal ? 430 : 340, life: 0.42 });
+            FX.slash(this.x + this.facing * 32, this.y - 70, { r: isFinal ? 195 : 155, a0: -1.6, a1: 1.3, dir: this.facing, color: '#f0e4ff', life: 0.28, width: isFinal ? 20 : 14, grow: 26 });
+            if (Math.abs(G.player.x - this.x) < (isFinal ? 185 : 155) && Math.abs(G.player.y - this.y) < 160) {
+              G.hurtPlayer(this.damage * (isFinal ? 1.22 : 0.92), this.x, { knock: isFinal ? 300 : 180 });
+            }
+            G.shake(isFinal ? 15 : 8);
+            SQ.Audio.play(isFinal ? 'explode' : 'heavySwing');
+          });
+        });
+      } else if (name === 'silverLightning') {
+        // 终焉：银电天罚（五道预警同步天雷）
+        this.beginAbility('silverLightning', 2.3);
+        this.addAnim(0, 'cast', 1.2);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 银电天罚', 'boss'); });
+        this.addStep(0.48, () => {
+          const xs = [];
+          for (let i = 0; i < 5; i++) {
+            const lx = U.clamp(G.arena.x + 80 + (G.arena.w - 160) * (i / 4) + U.rand(-28, 28), G.arena.x + 50, G.arena.x + G.arena.w - 50);
+            xs.push(lx);
+            FX.ring(lx, GROUND - 4, { r0: 66, r1: 12, color: '#f0e4ff', life: 0.65, width: 3, squash: 0.25 });
+          }
+          G.schedule(0.65, () => {
+            if (G.mode !== 'battle' || this.dead) return;
+            xs.forEach(lx => {
+              FX.spriteFx(this.vfxSheet(), 3, lx, GROUND - 8, { dir: 1, size: 320, life: 0.48, anchorY: 0.88 });
+              FX.custom((ctx, p) => {
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                ctx.strokeStyle = 'rgba(240,228,255,' + p + ')';
+                ctx.lineWidth = 7 * p;
+                ctx.beginPath();
+                ctx.moveTo(lx, GROUND - 480);
+                ctx.lineTo(lx - 14, GROUND - 320);
+                ctx.lineTo(lx + 16, GROUND - 160);
+                ctx.lineTo(lx, GROUND);
+                ctx.stroke();
+                ctx.restore();
+              }, 0.38);
+              G.damagePlayerInRadius(lx, 56, this.damage * 1.05, { knock: 220 });
+            });
+            G.shake(16); G.flash('240,228,255', 0.2, 0.28);
+            SQ.Audio.play('explode');
+          });
+        });
+      } else if (name === 'maskBarrage') {
+        // 终焉：万面齐啸（追踪暗影鬼面弹幕）
+        this.beginAbility('maskBarrage', 2.2);
+        this.addAnim(0, 'cast', 1.3);
+        this.addStep(0.2, () => { G.toastShort(this.name + ' · 万面齐啸', 'boss'); });
+        [0.52, 0.98].forEach((t) => {
+          this.addStep(t, () => {
+            FX.spriteFx(this.vfxSheet(), 6, this.x, this.y - 82, { dir: this.facing, size: 380, life: 0.52 });
+            for (let k = -1; k <= 1; k++) {
+              const sy = this.y - 95 + k * 24;
+              const ang = Math.atan2((G.player.y - 55) - sy, G.player.x - this.x) + k * 0.22;
+              G.spawnProjectile({
+                x: this.x + this.facing * 24, y: sy, vx: Math.cos(ang) * 320, vy: Math.sin(ang) * 320,
+                r: 13, damage: this.damage * 0.78, owner: 'enemy', life: 3.2,
+                color: '#f0e4ff', type: 'darkOrb', homing: true, target: G.player, knock: 110
+              });
+            }
+            SQ.Audio.play('skill');
+          });
+        });
+      } else if (name === 'blackSun') {
+        // 终焉二阶：黑日降临（牵引 + 震爆 + 双向终焉射线）
+        this.beginAbility('blackSun', 2.7);
+        this.addAnim(0, 'cast', 1.2);
+        this.addStep(0.2, () => {
+          G.toastShort(this.name + ' · 黑日降临', 'boss');
+          G.startVoidPull(0.85);
+          FX.spriteFx(this.vfxSheet(), 8, this.x, GROUND - 8, { dir: this.facing, size: 520, life: 0.9, anchorY: 0.88 });
+          G.telegraphBeam(this.x, this.y - 44, -1, 0.85);
+          G.telegraphBeam(this.x, this.y - 44, 1, 0.85);
+        });
+        this.addStep(1.1, () => {
+          this.setAnim('ult', 0.75, true);
+          G.fireBeam(this.x, this.y - 44, -1, this.damage * 1.15);
+          G.fireBeam(this.x, this.y - 44, 1, this.damage * 1.15);
+          G.damagePlayerInRadius(this.x, 190, this.damage * 1.2, { knock: 320 });
+          G.shake(22); G.hitstop(0.1);
+          SQ.Audio.play('explode');
+        });
       }
     }
 
