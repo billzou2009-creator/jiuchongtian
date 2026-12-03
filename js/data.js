@@ -841,7 +841,7 @@
         seal: name.replace(/[·\s]/g, '').charAt(0), theme: ch.theme,
         desc: ch.flavor + ' ' + name + '的风里，已经有了杀意。',
         goal: '穿过' + name + '，击败' + bossName + '。',
-        par: 200 + id * 3, width, bossAt, waves, boss
+        par: Math.round(90 + ci * 12 + li * 4 + (isMajor ? 25 : 0)), comboTarget: 12 + ci * 2, width, bossAt, waves, boss
       });
     });
   });
@@ -873,7 +873,7 @@
     id: 82, chapterId: 10, chapter: cnNum(82), name: '万首回廊', seal: '首', theme: 'sanctum',
     desc: '九章八十一首齐聚回廊。每章前八位镇关首领分两批、每批四人合击；清剿之后，强化后的章节守关大首领孤身压阵。',
     goal: '闯过二十七段回廊（十八场四首混战 + 九位大首领单挑），击败全部八十一首。',
-    par: 1800, width: rushWidth, bossAt: rushWidth - 900,
+    par: 1080, comboTarget: 30, width: rushWidth, bossAt: rushWidth - 900,
     waves: [],
     bossRush: true,
     rush: RUSH_SEGMENTS,

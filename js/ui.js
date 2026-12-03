@@ -1504,9 +1504,13 @@
         : r.stars >= 3 ? '行云流水，无懈可击。'
           : r.stars === 2 ? '略有瑕疵，仍是好手。'
             : '活着走出去了，就够了。';
+      const rc = $('#result-criteria');
+      if (rc && r.starChecks) {
+        rc.innerHTML = r.starChecks.map(c => `<div class="result-crit ${c.ok ? 'ok' : 'miss'}"><i>${c.ok ? '★' : '☆'}</i><span>${c.label}</span></div>`).join('');
+      }
       $('#result-grid').innerHTML = `
         <div><small>用时</small><b>${U.formatTime(r.time)}</b></div>
-        <div><small>剩余生命</small><b>${r.hp} / ${r.maxHp}</b></div>
+        <div><small>剩血 / 受击</small><b>${r.hp} / -${r.damageTaken}</b></div>
         <div><small>最高连击</small><b>${r.maxCombo}</b></div>
         <div><small>总得分</small><b>${U.formatNum(r.score)}</b></div>
       `;

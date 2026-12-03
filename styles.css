@@ -1554,9 +1554,25 @@ ul { margin: 0; padding: 0; list-style: none; }
   border: 1px solid rgba(220, 210, 255, 0.4); border-radius: 4px;
   font-family: var(--font-ui); font-size: 10px; color: #fff;
 }
+.result-criteria {
+  display: flex; flex-direction: column; gap: 6px;
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: left;
+}
+.result-crit {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; letter-spacing: 0.04em; color: var(--muted-2);
+}
+.result-crit i { font-style: normal; font-size: 13px; color: rgba(255, 255, 255, 0.22); }
+.result-crit.ok { color: #e6f2ec; }
+.result-crit.ok i { color: var(--gold); text-shadow: 0 0 10px rgba(235, 200, 126, 0.55); }
 .result-grid {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
-  margin: 20px 0 22px;
+  margin: 14px 0 20px;
   padding: 16px 12px;
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.24);

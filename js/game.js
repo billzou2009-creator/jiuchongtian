@@ -591,9 +591,12 @@
       const level = this.level;
       const p = this.player;
       const hpRatio = p.hp / p.maxHp;
-      let stars = 1;
-      if (hpRatio >= 0.55) stars++;
-      if (this.time <= level.par) stars++;
+      const dmgCap = Math.round(p.maxHp * (level.bossRush ? 3.5 : 0.45));
+      const comboTarget = level.comboTarget || 12;
+      const okClear = true;
+      const okSurvive = hpRatio >= 0.75 && this.damageTaken <= dmgCap;
+      const okSkill = this.time <= level.par && this.maxCombo >= comboTarget;
+      const stars = (okClear ? 1 : 0) + (okSurvive ? 1 : 0) + (okSkill ? 1 : 0);
       const hadUlt2 = SQ.Save.hasUlt2();
       const timeBonus = Math.max(0, Math.round((level.par - this.time) * 28));
       const hpBonus = Math.round(p.hp * 7);
@@ -604,6 +607,11 @@
         levelName: level.name,
         chapter: level.chapter,
         stars,
+        starChecks: [
+          { ok: okClear, label: '成功通关本关' },
+          { ok: okSurvive, label: `剩血 ≥75% 且受击 ≤${dmgCap}` },
+          { ok: okSkill, label: `用时 ≤${U.formatTime(level.par)} 且连击 ≥${comboTarget}` }
+        ],
         time: this.time,
         score: this.score,
         hp: Math.max(0, Math.round(p.hp)),
