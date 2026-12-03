@@ -160,7 +160,7 @@
             });
           });
           try9(0);
-        } else if (BOSS_HD_IDS[id] && (id === 'bossLava' || inline[id + '_hd0'] || inline[id + '_hd1'] || inline[id + '_hd2'])) {
+        } else if (BOSS_HD_IDS[id] && (id === 'bossLava' || id === 'bossFrost' || inline[id + '_hd0'] || inline[id + '_hd1'] || inline[id + '_hd2'])) {
           // 9 大守关 Boss 优先加载 3 张 3×3 高清分表，未就绪时自动回退 5×5
           const hdGroups = [
             { suffix: '_hd0', rows: ['idle', 'run', 'air'] },
