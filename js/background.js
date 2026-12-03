@@ -93,15 +93,16 @@
         this.aiBg = im;
         this.aiBgFrames = [];
         this.aiBgGrid = this.aiChapter === 1 ? 2 : 5;
+        this._stabilizeSheet(im, this.aiBgGrid, true);
       });
     };
-    const seqCounts = { 1: 11, 2: 15, 3: 15, 4: 15, 5: 15 };
+    const seqCounts = { 1: 15, 2: 15, 3: 15, 4: 15, 5: 15, 6: 15, 7: 15, 8: 15, 9: 15 };
     const seqCount = seqCounts[this.aiChapter] || 0;
     if (!seqCount) {
       fallback();
       return;
     }
-    // 章节 2×2 高清分表序列（第一章 11 张/44 帧，第二章 15 张/60 帧）
+    // 章节 2×2 高清分表序列（最多 15 张 / 60 帧，缺张自动截断）
     const sheets2x2 = [];
     const load2x2 = (si) => {
       if (si >= seqCount) return;
@@ -114,12 +115,131 @@
         this.aiBg2x2Sheets = sheets2x2.filter(Boolean);
         this.aiBg = this.aiBg2x2Sheets[0];
         this.aiBgGrid = 2;
+        this._stabilizeSheet(im, 2, si === 0);
         load2x2(si + 1);
       }, () => {
         if (si === 0) fallback();
       });
     };
     load2x2(0);
+  }
+
+  /* 自动防抖配准：将同一章节所有分帧与首帧做像素级平移对齐，彻底消除 AI 切帧抖动 */
+  const _stabCache = new WeakMap();
+  const _stabRefByCh = {};
+  let _stabCvs = null, _stabCtx = null;
+  const STAB_W = 192, STAB_H = 108;
+
+  function _sampleCellLuma(im, grid, cell) {
+    if (!_stabCvs) {
+      _stabCvs = document.createElement('canvas');
+      _stabCvs.width = STAB_W;
+      _stabCvs.height = STAB_H;
+      _stabCtx = _stabCvs.getContext('2d', { willReadFrequently: true });
+    }
+    const iw = im.naturalWidth || im.width;
+    const ih = im.naturalHeight || im.height;
+    const cw = iw / grid, ch = ih / grid;
+    const px = (cell % grid) * cw, py = Math.floor(cell / grid) * ch;
+    _stabCtx.clearRect(0, 0, STAB_W, STAB_H);
+    _stabCtx.drawImage(im, px, py, cw, ch, 0, 0, STAB_W, STAB_H);
+    const data = _stabCtx.getImageData(0, 0, STAB_W, STAB_H).data;
+    const luma = new Uint8Array(STAB_W * STAB_H);
+    for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+      luma[j] = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
+    }
+    return luma;
+  }
+
+  function _findShift(ref, cur) {
+    const mx = 10, my = 8;
+    const x0 = 14, x1 = STAB_W - 14, y0 = 12, y1 = STAB_H - 12;
+    let bestDx = 0, bestDy = 0, bestErr = 1e15;
+    for (let dy = -my; dy <= my; dy += 2) {
+      for (let dx = -mx; dx <= mx; dx += 2) {
+        let err = 0;
+        for (let y = y0; y < y1; y += 3) {
+          const rRow = y * STAB_W;
+          const cRow = (y + dy) * STAB_W + dx;
+          for (let x = x0; x < x1; x += 3) {
+            const d = cur[cRow + x] - ref[rRow + x];
+            err += d < 0 ? -d : d;
+          }
+        }
+        if (err < bestErr) { bestErr = err; bestDx = dx; bestDy = dy; }
+      }
+    }
+    const cDx = bestDx, cDy = bestDy;
+    bestErr = 1e15;
+    for (let dy = cDy - 2; dy <= cDy + 2; dy++) {
+      if (dy < -my || dy > my) continue;
+      for (let dx = cDx - 2; dx <= cDx + 2; dx++) {
+        if (dx < -mx || dx > mx) continue;
+        let err = 0;
+        for (let y = y0; y < y1; y += 2) {
+          const rRow = y * STAB_W;
+          const cRow = (y + dy) * STAB_W + dx;
+          for (let x = x0; x < x1; x += 2) {
+            const d = cur[cRow + x] - ref[rRow + x];
+            err += d < 0 ? -d : d;
+          }
+        }
+        if (err < bestErr) { bestErr = err; bestDx = dx; bestDy = dy; }
+      }
+    }
+    return { dx: bestDx, dy: bestDy };
+  }
+
+  Background.prototype._stabilizeSheet = function (im, grid, isFirst) {
+    if (!im || _stabCache.has(im)) return;
+    const total = grid * grid;
+    const offsets = new Array(total);
+    try {
+      const iw = im.naturalWidth || im.width;
+      const ih = im.naturalHeight || im.height;
+      const cw = iw / grid, ch = ih / grid;
+      const refKey = this.aiChapter + '_' + grid;
+      let ref = _stabRefByCh[refKey];
+      if (!ref || isFirst) {
+        ref = _sampleCellLuma(im, grid, 0);
+        _stabRefByCh[refKey] = ref;
+      }
+      const maxOx = cw * 0.04, maxOy = ch * 0.04;
+      for (let c = 0; c < total; c++) {
+        if (isFirst && c === 0) {
+          offsets[c] = { ox: 0, oy: 0 };
+          continue;
+        }
+        const cur = _sampleCellLuma(im, grid, c);
+        const s = _findShift(ref, cur);
+        let ox = s.dx * (cw / STAB_W);
+        let oy = s.dy * (ch / STAB_H);
+        if (ox > maxOx) ox = maxOx; else if (ox < -maxOx) ox = -maxOx;
+        if (oy > maxOy) oy = maxOy; else if (oy < -maxOy) oy = -maxOy;
+        offsets[c] = { ox, oy };
+      }
+    } catch (e) {
+      for (let c = 0; c < total; c++) offsets[c] = { ox: 0, oy: 0 };
+    }
+    _stabCache.set(im, offsets);
+  };
+
+  function _drawStabilizedCell(ctx, im, grid, cell, dx, dy, dw, dh) {
+    const iw = im.naturalWidth || im.width;
+    const ih = im.naturalHeight || im.height;
+    const cw = iw / grid, ch = ih / grid;
+    const px = (cell % grid) * cw, py = Math.floor(cell / grid) * ch;
+    const offs = _stabCache.get(im);
+    const o = (offs && offs[cell]) ? offs[cell] : { ox: 0, oy: 0 };
+    const padX = cw * 0.025, padY = ch * 0.025;
+    const sw = cw - padX * 2, sh = ch - padY * 2;
+    let sx = px + padX + o.ox;
+    let sy = py + padY + o.oy;
+    if (sx < px + 1) sx = px + 1;
+    if (sx > px + cw - sw - 1) sx = px + cw - sw - 1;
+    if (sy < py + 1) sy = py + 1;
+    if (sy > py + ch - sh - 1) sy = py + ch - sh - 1;
+    ctx.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh);
   }
 
   Background.prototype._initWeather = function (w, h) {
@@ -191,20 +311,19 @@
     if (this.aiBg2x2Sheets && this.aiBg2x2Sheets.length >= 2) {
       const sheets = this.aiBg2x2Sheets;
       const total = sheets.length * 4;
-      const fps = 12;
+      const fps = 4.5;
       const fExact = (this.time * fps) % total;
       const f0 = Math.floor(fExact) % total;
       const f1 = (f0 + 1) % total;
-      const blend = fExact - Math.floor(fExact);
+      const t = fExact - Math.floor(fExact);
+      const blend = t * t * (3 - 2 * t);
       const im0 = sheets[Math.floor(f0 / 4)], c0 = f0 % 4;
       const im1 = sheets[Math.floor(f1 / 4)], c1 = f1 % 4;
-      const cw0 = (im0.naturalWidth || im0.width) / 2, ch0 = (im0.naturalHeight || im0.height) / 2;
-      const cw1 = (im1.naturalWidth || im1.width) / 2, ch1 = (im1.naturalHeight || im1.height) / 2;
       ctx.globalAlpha = 0.98;
-      ctx.drawImage(im0, (c0 % 2) * cw0, Math.floor(c0 / 2) * ch0, cw0, ch0, dx, dy, dw, dh);
-      if (blend > 0.02) {
+      _drawStabilizedCell(ctx, im0, 2, c0, dx, dy, dw, dh);
+      if (blend > 0.015) {
         ctx.globalAlpha = 0.98 * blend;
-        ctx.drawImage(im1, (c1 % 2) * cw1, Math.floor(c1 / 2) * ch1, cw1, ch1, dx, dy, dw, dh);
+        _drawStabilizedCell(ctx, im1, 2, c1, dx, dy, dw, dh);
       }
     } else if (grid === 1) {
       const frames = this.aiBgFrames;
@@ -230,18 +349,17 @@
       }
     } else {
       const total = grid * grid;
-      const fps = grid === 5 ? 9 : 4.5;
+      const fps = 4.5;
       const fExact = (this.time * fps) % total;
       const f0 = Math.floor(fExact) % total;
       const f1 = (f0 + 1) % total;
-      const blend = fExact - Math.floor(fExact);
-      const sx0 = (f0 % grid) * cw, sy0 = Math.floor(f0 / grid) * ch;
-      const sx1 = (f1 % grid) * cw, sy1 = Math.floor(f1 / grid) * ch;
+      const t = fExact - Math.floor(fExact);
+      const blend = t * t * (3 - 2 * t);
       ctx.globalAlpha = 0.98;
-      ctx.drawImage(im, sx0, sy0, cw, ch, dx, dy, dw, dh);
-      if (blend > 0.02) {
+      _drawStabilizedCell(ctx, im, grid, f0, dx, dy, dw, dh);
+      if (blend > 0.015) {
         ctx.globalAlpha = 0.98 * blend;
-        ctx.drawImage(im, sx1, sy1, cw, ch, dx, dy, dw, dh);
+        _drawStabilizedCell(ctx, im, grid, f1, dx, dy, dw, dh);
       }
     }
     ctx.restore();
