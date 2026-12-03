@@ -2174,7 +2174,7 @@
           const col = this.auraColor || '#ff8a3a';
           G.spawnShockwave(this.x, -1, { damage: this.damage * 1.15, speed: 560, color: col, big: true, owner: 'enemy' });
           G.spawnShockwave(this.x, 1, { damage: this.damage * 1.15, speed: 560, color: col, big: true, owner: 'enemy' });
-          FX.spriteFx(this.vfxSheet(), 0, this.x, GROUND - 10, { dir: this.facing, size: 360, life: 0.5, anchorY: 0.85 });
+          FX.spriteFx(this.vfxSheet(), 3, this.x, GROUND - 10, { dir: this.facing, size: 360, life: 0.5, anchorY: 0.85 });
           FX.ring(this.x, GROUND, { r0: 18, r1: 250, color: '#ff9a4a', life: 0.5, width: 11, squash: 0.2 });
           FX.burst(this.x, GROUND - 5, { count: 30, color: ['#ff7a33', '#ffd08a', '#6a2a10'], speed: 420, life: 0.7, size: 4, grav: 900, shape: 'shard', spread: Math.PI });
           G.shake(17);
@@ -2193,7 +2193,7 @@
             const flight = 0.95;
             const vx = (px - sx) / flight;
             const vy = -0.5 * 1400 * flight;
-            FX.spriteFx(this.vfxSheet(), 3, sx, sy, { dir, size: 170, life: 0.3 });
+            FX.spriteFx(this.vfxSheet(), 5, sx, sy, { dir, size: 190, life: 0.34 });
             G.spawnProjectile({
               x: sx, y: sy, vx, vy, gravity: 1400,
               r: 16, damage: this.damage * 0.95, owner: 'enemy', life: 2.4,
@@ -2212,7 +2212,7 @@
           const ex = U.clamp(px + (i - 1.5) * 90 + U.rand(-30, 30), G.arena.x + 60, G.arena.x + G.arena.w - 60);
           const delay = 0.8 + i * 0.22;
           this.addStep(delay, () => {
-            FX.spriteFx(this.vfxSheet(), 0, ex, GROUND - 8, { dir: this.facing, size: 280, life: 0.45, anchorY: 0.88 });
+            FX.spriteFx(this.vfxSheet(), 3, ex, GROUND - 8, { dir: this.facing, size: 290, life: 0.48, anchorY: 0.88 });
             G.spawnFirePillar(ex, this.damage * 1.15, true);
           });
         }
@@ -2222,7 +2222,7 @@
         this.addAnim(0, 'cast', 1.3);
         this.addStep(0.55, () => {
           G.spawnMinions(2, (this.def.bossId === 'void' || this.def.bossId === 'guixu' || this.def.bossId === 'taixu' || this.def.bossId === 'zhongyan') ? 'mage' : 'thug');
-          FX.spriteFx(this.vfxSheet(), 4, this.x, this.y - 60, { dir: this.facing, size: 420, life: 0.62 });
+          FX.spriteFx(this.vfxSheet(), 6, this.x, this.y - 60, { dir: this.facing, size: 420, life: 0.62 });
           FX.ring(this.x, GROUND, { r0: 30, r1: 200, color: this.accent, life: 0.6, width: 6, squash: 0.25 });
           G.toastShort('召唤爪牙', 'boss');
         });
@@ -2230,12 +2230,12 @@
         this.beginAbility('rain', 2.8);
         this.addAnim(0, 'cast', 1.6);
         this.addStep(0.22, () => {
-          FX.spriteFx(this.vfxSheet(), 4, this.x, this.y - 66, { dir: this.facing, size: 440, life: 0.6 });
+          FX.spriteFx(this.vfxSheet(), 6, this.x, this.y - 66, { dir: this.facing, size: 440, life: 0.6 });
         });
         for (let i = 0; i < 7; i++) {
           this.addStep(0.45 + i * 0.22, () => {
             const px = G.player.x + U.rand(-150, 150);
-            FX.spriteFx(this.vfxSheet(), 0, px, GROUND - 8, { dir: this.facing, size: 220, life: 0.42, anchorY: 0.88 });
+            FX.spriteFx(this.vfxSheet(), 3, px, GROUND - 8, { dir: this.facing, size: 230, life: 0.44, anchorY: 0.88 });
             G.spawnMeteor(px, this.damage * 0.85, this.def.bossId === 'lava' || this.def.bossId === 'chilian' || this.def.bossId === 'zhuoyuan');
           });
         }
@@ -2248,7 +2248,7 @@
           this.vx = dir * 1150;
           this.charging = 0.55;
           this.chargeHit = false;
-          FX.spriteFx(this.vfxSheet(), 2, this.x + dir * 40, this.y - 60, { dir, size: 300, life: 0.42, vx: dir * 420 });
+          FX.spriteFx(this.vfxSheet(), 7, this.x + dir * 40, this.y - 60, { dir, size: 340, life: 0.48, vx: dir * 420 });
           SQ.Audio.play('wind');
         });
         this.addStep(1.1, () => { this.vx *= 0.2; });
@@ -2271,7 +2271,7 @@
             }
             this.setAnim('attack', 0.4, true);
             this.animTime = 0.1;
-            FX.spriteFx(this.vfxSheet(), 1, this.x + this.facing * 40, this.y - 70, { dir: this.facing, size: 300, life: 0.4 });
+            FX.spriteFx(this.vfxSheet(), 5, this.x + this.facing * 40, this.y - 70, { dir: this.facing, size: 300, life: 0.4 });
             SQ.Audio.play('ice');
           });
         });
@@ -2280,7 +2280,7 @@
         this.addAnim(0, 'cast', 1.0);
         this.addStep(0.75, () => {
           const p2 = G.player;
-          FX.spriteFx(this.vfxSheet(), 1, this.x, this.y - 40, { dir: this.facing, size: 360, life: 0.5 });
+          FX.spriteFx(this.vfxSheet(), 4, this.x, this.y - 40, { dir: this.facing, size: 380, life: 0.52 });
           FX.ring(this.x, this.y - 30, { r0: 20, r1: 260, color: '#dff6ff', life: 0.55, width: 10, squash: 0.55 });
           FX.ring(this.x, this.y - 30, { r0: 10, r1: 200, color: '#8fdcff', life: 0.7, width: 4, squash: 0.55 });
           FX.burst(this.x, this.y - 40, { count: 40, color: ['#bff0ff', '#eaffff'], speed: 420, life: 0.7, size: 3, grav: 200, shape: 'shard' });
@@ -2292,7 +2292,7 @@
         this.beginAbility('blizzard', 2.6);
         this.addAnim(0, 'cast', 1.6);
         this.addStep(0.6, () => {
-          FX.spriteFx(this.vfxSheet(), 1, this.x, this.y - 64, { dir: this.facing, size: 460, life: 0.72 });
+          FX.spriteFx(this.vfxSheet(), 8, this.x, GROUND - 8, { dir: this.facing, size: 480, life: 0.76, anchorY: 0.88 });
           FX.ring(this.x, GROUND, { r0: 24, r1: 260, color: '#bff0ff', life: 0.65, width: 7, squash: 0.24 });
           G.spawnIceZones(4, this.damage * 0.5);
           G.toastShort('冰封 · 减速', 'boss');
@@ -2314,7 +2314,7 @@
         this.addStep(0.95, () => {
           this.setAnim('attack', 0.6, true);
           this.animTime = 0.2;
-          FX.spriteFx(this.vfxSheet(), 2, this.x + this.facing * 60, this.y - 72, { dir: this.facing, size: 350, life: 0.4 });
+          FX.spriteFx(this.vfxSheet(), this.abilityCount % 2 === 0 ? 0 : 2, this.x + this.facing * 60, this.y - 72, { dir: this.facing, size: 360, life: 0.42 });
           FX.slash(this.x + this.facing * 30, this.y - 70, { r: 170, a0: -1.7, a1: 1.3, dir: this.facing, color: '#e6d8ff', life: 0.28, width: 18, grow: 30 });
           FX.ring(this.x + this.facing * 50, this.y - 70, { r0: 20, r1: 150, color: '#c9a6ff', life: 0.3, width: 5 });
           if (Math.abs(G.player.x - this.x) < 165 && Math.abs(G.player.y - this.y) < 160) G.hurtPlayer(this.damage * 1.2, this.x, { knock: 280 });
@@ -2329,7 +2329,7 @@
           G.telegraphBeam(this.x, this.y - 40, dir, 0.55);
         });
         this.addStep(1.25, () => {
-          FX.spriteFx(this.vfxSheet(), 3, this.x + dir * 160, this.y - 48, { dir, size: 380, life: 0.48 });
+          FX.spriteFx(this.vfxSheet(), 7, this.x + dir * 160, this.y - 48, { dir, size: 400, life: 0.52 });
           G.fireBeam(this.x, this.y - 40, dir, this.damage * 1.2);
           this.setAnim('attack', 0.5, true);
           this.animTime = 0.15;
@@ -2340,7 +2340,7 @@
         this.beginAbility('pull', 2.4);
         this.addAnim(0, 'cast', 1.6);
         this.addStep(0.4, () => {
-          FX.spriteFx(this.vfxSheet(), 4, this.x, this.y - 58, { dir: this.facing, size: 440, life: 0.7 });
+          FX.spriteFx(this.vfxSheet(), 6, this.x, this.y - 58, { dir: this.facing, size: 460, life: 0.72 });
           FX.ring(this.x, this.y - 30, { r0: 260, r1: 20, color: this.accent, life: 0.75, width: 8, squash: 0.65 });
           G.startVoidPull(1.2);
           G.toastShort('虚空牵引', 'boss');
@@ -2377,7 +2377,7 @@
       this.ability = null;
       this.vx = 0;
       this.setAnim('ult', 1.5, true);
-      FX.spriteFx(this.elite ? 'eliteRanged' : this.vfxSheet(), this.elite ? 3 : 4, this.x, this.y - 68, { dir: this.facing, size: this.elite ? 340 : 420, life: 0.68 });
+      FX.spriteFx(this.elite ? 'eliteRanged' : this.vfxSheet(), this.elite ? 3 : 8, this.x, this.elite ? (this.y - 68) : (GROUND - 8), { dir: this.facing, size: this.elite ? 340 : 500, life: 0.78, anchorY: this.elite ? 0.5 : 0.88 });
       FX.ring(this.x, this.y - 60, { r0: 20, r1: 300, color: this.accent, life: 0.8, width: 10 });
       FX.burst(this.x, this.y - 60, { count: 46, color: [this.auraColor || this.color, this.accent, '#ffffff'], speed: 380, life: 0.9, size: 4, grav: 300, shape: 'shard' });
       G.shake(18);
