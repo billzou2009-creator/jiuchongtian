@@ -606,9 +606,9 @@
         chapter: level.chapter,
         stars,
         starChecks: [
-          { ok: okClear, label: '1★ 成功通关本关' },
-          { ok: okStar2, label: '2★ 剩余生命 ≥ 30%' },
-          { ok: okStar3, label: `3★ 剩余生命 ≥ 75% 且用时 ≤ ${U.formatTime(level.par)}` }
+          { ok: okClear, label: '成功通关本关' },
+          { ok: okStar2, label: '剩余生命 ≥ 30%' },
+          { ok: okStar3, label: `剩余生命 ≥ 75% 且用时 ≤ ${U.formatTime(level.par)}` }
         ],
         time: this.time,
         score: this.score,
