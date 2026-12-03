@@ -12,7 +12,7 @@
       color: '#ff6a3d', accent: '#ffc07a', themeColor: '#ff5a36',
       tag: '近战 · 爆发', role: '烈焰', difficulty: 2, comboTip: '普攻三段起手 → 旋风腿扫场 → 烈火突进追击',
       lore: '荒村出身的拳师，以火为引，以拳为炉。招式大开大合，越是贴身，越是炽烈。',
-      hp: 165, speed: 322, damage: 1.44, defense: 0.06, crit: 0.10,
+      hp: 240, speed: 322, damage: 1.44, defense: 0.06, crit: 0.10,
       stats: { '体魄': 62, '攻速': 82, '爆发': 88, '灵巧': 66 },
       attacks: [
         { damage: 11, range: 122, width: 88, height: 108, dur: 0.32, hit: 0.11, knock: 60 },
@@ -32,7 +32,7 @@
       color: '#5fe3cf', accent: '#c6fff5', themeColor: '#45d6c0',
       tag: '中距 · 剑气', role: '疾风', difficulty: 2, comboTip: '剑气远程消耗 → 回风斩控场 → 风影步拉开',
       lore: '竹海中独自练剑的剑客。剑不出鞘时像一阵风，出鞘时，风已经穿过你的身体。',
-      hp: 148, speed: 342, damage: 1.36, defense: 0.05, crit: 0.12,
+      hp: 215, speed: 342, damage: 1.36, defense: 0.05, crit: 0.12,
       stats: { '体魄': 50, '攻速': 88, '爆发': 76, '灵巧': 88 },
       attacks: [
         { damage: 11, range: 148, width: 112, height: 116, dur: 0.3, hit: 0.1, knock: 60 },
@@ -52,7 +52,7 @@
       color: '#e0b05c', accent: '#ffe6ac', themeColor: '#d9a94f',
       tag: '重装 · 坚守', role: '磐岩', difficulty: 1, comboTip: '磐石护体抗压 → 震地清场 → 重拳补刀',
       lore: '曾替古城守了三十年城门的重甲武人。拳头比城门还沉，命比城墙还硬。',
-      hp: 235, speed: 278, damage: 1.66, defense: 0.20, crit: 0.06,
+      hp: 330, speed: 278, damage: 1.66, defense: 0.20, crit: 0.06,
       stats: { '体魄': 88, '攻速': 46, '爆发': 82, '灵巧': 38 },
       attacks: [
         { damage: 15, range: 134, width: 100, height: 116, dur: 0.44, hit: 0.16, knock: 90 },
@@ -72,7 +72,7 @@
       color: '#b78cf5', accent: '#eadcff', themeColor: '#a97ef0',
       tag: '高速 · 刺客', role: '暗影', difficulty: 3, comboTip: '飞刃起手 → 影袭切后排 → 烟幕无伤脱离',
       lore: '没人见过她面具下的样子。只知道血月升起时，她会在影子最长的地方出现。',
-      hp: 138, speed: 365, damage: 1.28, defense: 0.05, crit: 0.25,
+      hp: 200, speed: 365, damage: 1.28, defense: 0.05, crit: 0.25,
       stats: { '体魄': 41, '攻速': 96, '爆发': 70, '灵巧': 98 },
       attacks: [
         { damage: 9, range: 124, width: 92, height: 106, dur: 0.24, hit: 0.08, knock: 45 },
@@ -813,8 +813,8 @@
       const last = width - 1700;
       const waves = [];
       for (let w = 0; w < 5; w++) {
-        // 每段小怪数量提升至 4–8 只（前期 4–6 只，中期 5–7 只，后期 6–8 只）
-        const n = 4 + ((li + w) % 3) + (ci >= 3 ? 1 : 0) + (ci >= 6 ? 1 : 0);
+        // 第一章第 1–2 关减量上手（3 / 3–4 只），第 3 关起保持 4–8 只
+        const n = id === 1 ? 3 : (id === 2 ? 3 + (w % 2) : (4 + ((li + w) % 3) + (ci >= 3 ? 1 : 0) + (ci >= 6 ? 1 : 0)));
         const enemies = [];
         for (let k = 0; k < n; k++) enemies.push(ch.pool[(w * 2 + k + li) % ch.pool.length]);
         waves.push({ at: Math.round(first + (last - first) * w / 4), width: 640, enemies });

@@ -1269,9 +1269,15 @@
       this.facing = -1;
       const chIdx = Math.floor((level.id - 1) / 9);
       const liIdx = (level.id - 1) % 9;
-      this.maxHp = Math.round(cfg.hp * (1 + chIdx * 0.38 + liIdx * 0.032) * 1.48 * (opts.hpMul || 1));
+      const earlyHp = level.id === 1 ? 0.65 : (level.id === 2 ? 0.78 : 1);
+      const earlyDmg = level.id === 1 ? 0.62 : (level.id === 2 ? 0.76 : 1);
+      const hpBase = level.id <= 2 ? 1.48 : 1.72;
+      const dmgBase = level.id <= 2 ? 2.15 : 2.48;
+      const hpGrow = level.id <= 2 ? (1 + chIdx * 0.38 + liIdx * 0.032) : (1 + chIdx * 0.48 + liIdx * 0.045);
+      const dmgGrow = level.id <= 2 ? (1 + chIdx * 0.36 + liIdx * 0.03) : (1 + chIdx * 0.45 + liIdx * 0.042);
+      this.maxHp = Math.round(cfg.hp * hpGrow * hpBase * earlyHp * (opts.hpMul || 1));
       this.hp = this.maxHp;
-      this.damage = cfg.damage * (1 + chIdx * 0.36 + liIdx * 0.03) * 2.15 * (opts.dmgMul || 1);
+      this.damage = cfg.damage * dmgGrow * dmgBase * earlyDmg * (opts.dmgMul || 1);
       this.speed = cfg.speed * 1.08 * (opts.speedMul || 1);
       this.dead = false;
       this.deadT = 0;
@@ -1802,8 +1808,10 @@
             this.speed = base.speed * 1.24;
           }
         } else {
-          this.maxHp = Math.round((def.hp || 500) * (1.45 + chIdx * 0.22));
-          this.damage = (def.damage || 14) * (2.05 + chIdx * 0.36);
+          const earlyHp = level && level.id === 1 ? 0.68 : (level && level.id === 2 ? 0.80 : 1);
+          const earlyDmg = level && level.id === 1 ? 0.65 : (level && level.id === 2 ? 0.78 : 1);
+          this.maxHp = Math.round((def.hp || 500) * (1.45 + chIdx * 0.22) * earlyHp);
+          this.damage = (def.damage || 14) * (2.05 + chIdx * 0.36) * earlyDmg;
           this.speed = base.speed * (chIdx < 2 ? 1.06 : 1.16);
         }
         this.range = base.range * 1.18;

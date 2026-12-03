@@ -427,7 +427,6 @@
       const level = this.level;
       this.arena = null;
       this.waveClearT = 0;
-      this.player.heal(Math.round(this.player.maxHp * 0.10));
       this.score += 120;
       SQ.UI.showToast('清剿完成', 'clear');
       SQ.UI.showArrow(this.waveIdx < level.waves.length);
@@ -651,7 +650,6 @@
 
     onEnemyKilled(e) {
       this.score += e.score || 40;
-      if (Math.random() < 0.16) this.spawnPickup(e.x, e.y - 30, 'heal');
       this.updateHUD(true);
     },
 
