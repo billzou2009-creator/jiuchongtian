@@ -191,7 +191,6 @@
               } catch (err) {}
             });
           });
-          load5();
         } else {
           load5();
         }

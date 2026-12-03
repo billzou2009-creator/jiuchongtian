@@ -41,7 +41,7 @@
           im.src = srcs[idx];
         };
         if (inline[id]) tryLoad([inline[id]], 0);
-        else tryLoad([`portraits/${id}.webp`, `portraits/${id}.png`, `portraits/${id}.jpg`], 0);
+        else tryLoad(id.indexOf('boss') === 0 ? [`portraits/${id}.jpg`, `portraits/${id}.webp`, `portraits/${id}.png`] : [`portraits/${id}.webp`, `portraits/${id}.png`, `portraits/${id}.jpg`], 0);
       });
     },
     get(id) {

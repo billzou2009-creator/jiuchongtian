@@ -88,7 +88,6 @@
               this.vfxHdMap[id][part] = this._prepVfxSheet(im, 3);
             });
           }
-          load5();
         } else {
           load5();
         }
