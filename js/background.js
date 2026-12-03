@@ -95,7 +95,7 @@
         this.aiBgGrid = this.aiChapter === 1 ? 2 : 5;
       });
     };
-    const seqCounts = { 1: 11, 2: 15, 3: 15, 4: 15 };
+    const seqCounts = { 1: 11, 2: 15, 3: 15, 4: 15, 5: 15 };
     const seqCount = seqCounts[this.aiChapter] || 0;
     if (!seqCount) {
       fallback();
