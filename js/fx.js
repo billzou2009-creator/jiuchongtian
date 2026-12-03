@@ -7,9 +7,15 @@
   const U = SQ.U;
 
   const HERO_VFX_IDS = { chixiao: true, qinglan: true, xuantie: true, bailu: true };
+  const BOSS_HD_VFX_IDS = {
+    bossLava: true, bossFrost: true, bossVoid: true,
+    bossChilian: true, bossGuixu: true, bossLinyu: true,
+    bossTaixu: true, bossZhuoyuan: true, bossZhongyan: true
+  };
   const ROW9_TO_ROW5 = [0, 0, 0, 1, 2, 3, 4, 4, 4];
   const VFX_SHEET_IDS = [
     'chixiao', 'qinglan', 'xuantie', 'bailu', 'hit', 'boss',
+    'bossLava', 'bossFrost', 'bossVoid',
     'bossChilian', 'bossGuixu', 'bossLinyu', 'bossTaixu', 'bossZhuoyuan', 'bossZhongyan',
     'eliteMelee', 'eliteRanged', 'mobMelee', 'mobMagic'
   ];
@@ -73,6 +79,16 @@
             im.src = srcs9[idx];
           };
           try9(0);
+        } else if (BOSS_HD_VFX_IDS[id] && (id === 'bossLava' || inline[id + '_hd0'] || inline[id + '_hd1'] || inline[id + '_hd2'])) {
+          for (let part = 0; part < 3; part++) {
+            const kHd = `${id}_hd${part}`;
+            const srcsHd = inline[kHd] ? [inline[kHd]] : [`vfx/${kHd}.webp`, `vfx/${kHd}.png`, `vfx/${kHd}.jpg`];
+            loadFirst(srcsHd, 0, (im) => {
+              if (!this.vfxHdMap[id]) this.vfxHdMap[id] = [null, null, null];
+              this.vfxHdMap[id][part] = this._prepVfxSheet(im, 3);
+            });
+          }
+          load5();
         } else {
           load5();
         }

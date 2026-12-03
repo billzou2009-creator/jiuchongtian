@@ -47,6 +47,11 @@
 
   /* ═══════════════ 9×9 主角 / 5×5 敌首领全身精灵自动抠图与缓存 ═══════════════ */
   const HERO_IDS = { chixiao: true, qinglan: true, xuantie: true, bailu: true };
+  const BOSS_HD_IDS = {
+    bossLava: true, bossFrost: true, bossVoid: true,
+    bossChilian: true, bossGuixu: true, bossLinyu: true,
+    bossTaixu: true, bossZhuoyuan: true, bossZhongyan: true
+  };
   const SPRITE_IDS = [
     'chixiao', 'qinglan', 'xuantie', 'bailu',
     'thug', 'blade', 'archer', 'shield', 'bomber', 'flyer', 'mage', 'assassin',
@@ -86,7 +91,7 @@
         if (grid === 9) { entry.seqs9 = seqs; entry.has9 = true; }
         else { entry.seqs = seqs; entry.has5 = true; }
         const f0 = seqs.idle[0];
-        if (f0 && (grid === 9 || !entry.has9)) {
+        if (f0 && (grid === 9 || (!entry.has9 && !entry.hasHd))) {
           entry.canvas = f0.canvas;
           entry.flash = f0.flash;
           entry.w = f0.w;
@@ -155,6 +160,38 @@
             });
           });
           try9(0);
+        } else if (BOSS_HD_IDS[id] && (id === 'bossLava' || inline[id + '_hd0'] || inline[id + '_hd1'] || inline[id + '_hd2'])) {
+          // 9 大守关 Boss 优先加载 3 张 3×3 高清分表，未就绪时自动回退 5×5
+          const hdGroups = [
+            { suffix: '_hd0', rows: ['idle', 'run', 'air'] },
+            { suffix: '_hd1', rows: ['atk0', 'atk1', 'atk2'] },
+            { suffix: '_hd2', rows: ['dash', 'cast', 'ult'] }
+          ];
+          hdGroups.forEach(grp => {
+            const k = id + grp.suffix;
+            const srcs = inline[k] ? [inline[k]] : [`sprites/${k}.webp`, `sprites/${k}.png`, `sprites/${k}.jpg`];
+            loadFirst(srcs, 0, (im) => {
+              try {
+                const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+                const cw = iw / 3, ch = ih / 3;
+                entry.seqsHd = entry.seqsHd || {};
+                grp.rows.forEach((rowName, r) => {
+                  entry.seqsHd[rowName] = [];
+                  for (let c = 0; c < 3; c++) {
+                    const f = this._cutoutRect(im, c * cw, r * ch, cw, ch);
+                    f.key = rowName + c;
+                    entry.seqsHd[rowName].push(f);
+                  }
+                });
+                entry.hasHd = true;
+                if (grp.rows[0] === 'idle' && entry.seqsHd.idle[0]) {
+                  const f0 = entry.seqsHd.idle[0];
+                  entry.canvas = f0.canvas; entry.flash = f0.flash; entry.w = f0.w; entry.h = f0.h; entry.ready = true;
+                }
+              } catch (err) {}
+            });
+          });
+          load5();
         } else {
           load5();
         }
@@ -422,7 +459,7 @@
           return pick(s.cast, Math.floor(U.clamp(p, 0, 0.999) * 3), pick(idle, 0));
         }
         if (anim === 'ult') return pick(s.ult, Math.floor(U.clamp(p, 0, 0.999) * 3), pick(idle, 0));
-        if (anim === 'hurt') return pick(idle, 1);
+        if (anim === 'hurt') return pick(s.air, 2, pick(idle, 1));
         if (anim === 'dead' || anim === 'guardIdle') return pick(idle, 0);
         return pick(idle, Math.floor(t * 4) % 3);
       }
