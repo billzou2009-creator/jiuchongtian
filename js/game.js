@@ -591,12 +591,10 @@
       const level = this.level;
       const p = this.player;
       const hpRatio = p.hp / p.maxHp;
-      const dmgCap = Math.round(p.maxHp * (level.bossRush ? 3.5 : 0.45));
-      const comboTarget = level.comboTarget || 12;
       const okClear = true;
-      const okSurvive = hpRatio >= 0.75 && this.damageTaken <= dmgCap;
-      const okSkill = this.time <= level.par && this.maxCombo >= comboTarget;
-      const stars = (okClear ? 1 : 0) + (okSurvive ? 1 : 0) + (okSkill ? 1 : 0);
+      const okStar2 = hpRatio >= 0.30;
+      const okStar3 = hpRatio >= 0.75 && this.time <= level.par;
+      const stars = okStar3 ? 3 : (okStar2 ? 2 : 1);
       const hadUlt2 = SQ.Save.hasUlt2();
       const timeBonus = Math.max(0, Math.round((level.par - this.time) * 28));
       const hpBonus = Math.round(p.hp * 7);
@@ -608,9 +606,9 @@
         chapter: level.chapter,
         stars,
         starChecks: [
-          { ok: okClear, label: '成功通关本关' },
-          { ok: okSurvive, label: `剩血 ≥75% 且受击 ≤${dmgCap}` },
-          { ok: okSkill, label: `用时 ≤${U.formatTime(level.par)} 且连击 ≥${comboTarget}` }
+          { ok: okClear, label: '1★ 成功通关本关' },
+          { ok: okStar2, label: '2★ 剩余生命 ≥ 30%' },
+          { ok: okStar3, label: `3★ 剩余生命 ≥ 75% 且用时 ≤ ${U.formatTime(level.par)}` }
         ],
         time: this.time,
         score: this.score,
@@ -751,7 +749,7 @@
         // 命中充能：基础气 + 低比例伤害加成，单次上限 4.2 点；避免几刀就满大招
         this.player.gainEnergy(Math.min(4.2, 0.7 + real * 0.05));
         if (this.player.passives && this.player.passives.lifesteal) {
-          this.player.lifesteal(real * 0.06);
+          this.player.lifesteal(real * 0.12);
         }
         this.maxCombo = Math.max(this.maxCombo, this.player.combo);
         SQ.Audio.play(opts && opts.heavy ? 'heavy' : 'hit');

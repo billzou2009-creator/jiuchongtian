@@ -841,7 +841,7 @@
         seal: name.replace(/[·\s]/g, '').charAt(0), theme: ch.theme,
         desc: ch.flavor + ' ' + name + '的风里，已经有了杀意。',
         goal: '穿过' + name + '，击败' + bossName + '。',
-        par: Math.round(90 + ci * 12 + li * 4 + (isMajor ? 25 : 0)), comboTarget: 12 + ci * 2, width, bossAt, waves, boss
+        par: Math.round(135 + ci * 18 + li * 6 + (isMajor ? 35 : 0)), width, bossAt, waves, boss
       });
     });
   });
@@ -873,7 +873,7 @@
     id: 82, chapterId: 10, chapter: cnNum(82), name: '万首回廊', seal: '首', theme: 'sanctum',
     desc: '九章八十一首齐聚回廊。每章前八位镇关首领分两批、每批四人合击；清剿之后，强化后的章节守关大首领孤身压阵。',
     goal: '闯过二十七段回廊（十八场四首混战 + 九位大首领单挑），击败全部八十一首。',
-    par: 1080, comboTarget: 30, width: rushWidth, bossAt: rushWidth - 900,
+    par: 1500, width: rushWidth, bossAt: rushWidth - 900,
     waves: [],
     bossRush: true,
     rush: RUSH_SEGMENTS,
@@ -885,7 +885,7 @@
 
   /* 可解锁被动 */
   const PASSIVES = {
-    lifesteal: { id: 'lifesteal', name: '吸血', seal: '血', cost: 4, desc: '造成伤害的 6% 回复生命' },
+    lifesteal: { id: 'lifesteal', name: '吸血', seal: '血', cost: 4, desc: '造成伤害的 12% 回复生命' },
     speed: { id: 'speed', name: '疾风', seal: '风', cost: 3, desc: '移动速度 +10%' },
     crit: { id: 'crit', name: '锐眼', seal: '眼', cost: 3, desc: '暴击率 +10%' },
     heavy: { id: 'heavy', name: '破军', seal: '破', cost: 4, desc: '第三段普攻伤害 +35%' },

@@ -1510,7 +1510,7 @@
       }
       $('#result-grid').innerHTML = `
         <div><small>用时</small><b>${U.formatTime(r.time)}</b></div>
-        <div><small>剩血 / 受击</small><b>${r.hp} / -${r.damageTaken}</b></div>
+        <div><small>剩余生命</small><b>${Math.round(r.hp / r.maxHp * 100)}%（${r.hp}/${r.maxHp}）</b></div>
         <div><small>最高连击</small><b>${r.maxCombo}</b></div>
         <div><small>总得分</small><b>${U.formatNum(r.score)}</b></div>
       `;
