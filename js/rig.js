@@ -359,6 +359,35 @@
         ctx.putImageData(imgData, 0, 0);
       }
 
+      // 自动扫描实体像素最底边与下盘水平重心，用于脚底贴地与防左右微晃
+      let minY = h, maxY = -1;
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        let rowHits = 0;
+        for (let x = 0; x < w; x++) {
+          if (d[(row + x) * 4 + 3] > 60) rowHits++;
+        }
+        if (rowHits >= 3) {
+          if (y < minY) minY = y;
+          maxY = y;
+        }
+      }
+      let footPad = 0, footCx = 0;
+      if (maxY >= 0 && maxY >= minY) {
+        footPad = U.clamp((h - 1 - maxY) / h, 0, 0.22);
+        const footTop = Math.max(minY, Math.floor(maxY - (maxY - minY) * 0.28));
+        let sumX = 0, cntX = 0;
+        for (let y = footTop; y <= maxY; y++) {
+          const row = y * w;
+          for (let x = 0; x < w; x++) {
+            if (d[(row + x) * 4 + 3] > 60) { sumX += x; cntX++; }
+          }
+        }
+        if (cntX > 0) {
+          footCx = U.clamp((sumX / cntX) / w - 0.5, -0.12, 0.12);
+        }
+      }
+
       const fl = document.createElement('canvas');
       fl.width = w; fl.height = h;
       const fctx = fl.getContext('2d');
@@ -367,7 +396,7 @@
       fctx.fillStyle = '#ffffff';
       fctx.fillRect(0, 0, w, h);
 
-      return { canvas: c, flash: fl, w, h };
+      return { canvas: c, flash: fl, w, h, footPad, footCx };
     },
     pickFrame(entry, anim, t, p, combo, skill, vx) {
       if (entry.hasHd && entry.seqsHd) {
@@ -444,7 +473,7 @@
         const arr = (skill === 'groundSlam' || skill === 'slam') ? (s.ult || s.air) : (s.ult || s.attack);
         return pick(arr, Math.floor(U.clamp(p, 0, 0.999) * 5), pick(idle, 0));
       }
-      if (anim === 'hurt') return pick(idle, 1);
+      if (anim === 'hurt') return pick(s.air, 3, pick(idle, 1));
       if (anim === 'dead' || anim === 'guardIdle' || anim === 'guard') return pick(idle, 0);
       return pick(idle, Math.floor(t * 5) % 5);
     },
@@ -783,6 +812,15 @@
         ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.ellipse(0, -3, 28, 6, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
+      }
+
+      // 地面姿态自动贴地（消除底部透明留白造成的悬空）并对齐下盘重心（消除切帧左右微晃）
+      const isGroundedAnim = !st.fly && anim !== 'jump' && anim !== 'fall' && anim !== 'hover' && anim !== 'ult' && anim !== 'dead';
+      if (isGroundedAnim && frame.footPad) {
+        oy += frame.footPad * drawH;
+      }
+      if ((anim === 'idle' || anim === 'run' || anim === 'guard' || anim === 'guardIdle' || anim === 'hurt') && frame.footCx) {
+        ox -= frame.footCx * drawW;
       }
 
       const src = c.flash ? frame.flash : frame.canvas;

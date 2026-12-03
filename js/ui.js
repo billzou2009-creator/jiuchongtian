@@ -80,7 +80,7 @@
       const isBoss = !!st.boss;
       const a = {
         x: w * 0.5, y: h * (isBoss ? 0.90 : 0.92), facing: 1,
-        scale: (h * (isBoss ? 0.62 : 0.82)) / 104,
+        scale: (h * (isBoss ? 0.48 : 0.54)) / 104,
         appearance: id, color: st.color, accent: st.accent,
         strokeWidth: isBoss ? 8.2 : 5.6, anim: 'idle', animTime: time || 0.8, phase: 1.2, hurtFlash: 0
       };
@@ -222,14 +222,20 @@
   SQ.TitleBG = TitleBG;
 
   const ENEMY_LORE = {
-    thug: { seal: '贼', tag: '近战 · 钝击', lore: '盘踞荒村与山道的亡命之徒，手持铁箍狼牙棒，势大力沉但破绽明显。' },
-    blade: { seal: '刀', tag: '突进 · 快攻', lore: '身法诡谲的亡命刀客，擅长红光蓄力后瞬间突进挥斩。' },
-    archer: { seal: '弓', tag: '远程 · 狙击', lore: '隐匿暗处的林间猎手，保持距离持续放箭压制走位。' },
-    shield: { seal: '盾', tag: '重甲 · 格挡', lore: '身披重铁甲的守关盾卫，正面举盾可大幅减免伤害，需破防或绕背。' },
-    bomber: { seal: '爆', tag: '爆破 · 范围', lore: '癫狂的火药狂徒，怀抱燃引黑铁炸弹冲阵，靠近后引爆高额范围伤害。' },
-    flyer: { seal: '鸦', tag: '滞空 · 俯冲', lore: '生有蝠翼的暗影魔鸦，盘旋半空伺机俯冲利爪突袭。' },
-    mage: { seal: '术', tag: '法术 · 瞬移', lore: '身披符文黑袍的邪术士，发射追踪法球并能瞬移拉开距离。' },
-    assassin: { seal: '影', tag: '瞬步 · 刺杀', lore: '隐于血月下的暗影刺客，擅用瞬步绕后双刃连斩。' }
+    thug: { seal: '贼', tag: '近战 · 钝击', skill: '狼牙重砸', skillDesc: '贴身挥棒重击，破绽大但近身压迫感强。', lore: '盘踞荒村与山道的亡命之徒，手持铁箍狼牙棒，势大力沉但破绽明显。' },
+    blade: { seal: '刀', tag: '突进 · 快攻', skill: '疾风突斩', skillDesc: '短蓄力后高速前冲拔刀横斩。', lore: '身法诡谲的亡命刀客，擅长红光蓄力后瞬间突进挥斩。' },
+    archer: { seal: '弓', tag: '远程 · 狙击', skill: '穿云冷箭', skillDesc: '保持中远距离精准射箭，迫使对手近身或跳跃躲避。', lore: '隐匿暗处的林间猎手，保持距离持续放箭压制走位。' },
+    shield: { seal: '盾', tag: '重甲 · 格挡', skill: '铁壁格挡', skillDesc: '移动时正面举盾大幅减伤，需重击破防或绕背输出。', lore: '身披重铁甲的守关盾卫，正面举盾可大幅减免伤害，需破防或绕背。' },
+    bomber: { seal: '爆', tag: '爆破 · 范围', skill: '引火自爆', skillDesc: '冲至身前点燃黑铁炸弹，触发大范围高额爆炸伤害。', lore: '癫狂的火药狂徒，怀抱燃引黑铁炸弹冲阵，靠近后引爆高额范围伤害。' },
+    flyer: { seal: '鸦', tag: '滞空 · 俯冲', skill: '暗翼俯冲', skillDesc: '悬停半空伺机斜向俯冲突袭，近战需把握起跳时机。', lore: '生有蝠翼的暗影魔鸦，盘旋半空伺机俯冲利爪突袭。' },
+    mage: { seal: '术', tag: '法术 · 瞬移', skill: '追踪鬼球', skillDesc: '发射追踪暗影法球，被近身时可瞬移拉开身位。', lore: '身披符文黑袍的邪术士，发射追踪法球并能瞬移拉开距离。' },
+    assassin: { seal: '影', tag: '瞬步 · 刺杀', skill: '影步背刺', skillDesc: '瞬间闪现至目标背后挥出高伤双刃连斩。', lore: '隐于血月下的暗影刺客，擅用瞬步绕后双刃连斩。' },
+    spear: { seal: '枪', tag: '长兵 · 突刺', skill: '穿云直刺', skillDesc: '超长攻击距离带冲锋突刺与击退，专克贴脸硬拼。', lore: '身披旧式札甲的关隘长枪卫，红缨铁枪一寸长一寸强，擅长远距突刺封路。' },
+    hammer: { seal: '锤', tag: '重装 · 震地', skill: '裂地重锤', skillDesc: '高霸体慢抬手砸地，正面重伤并迸发前行冲击波。', lore: '身躯魁梧的巨锤力士，双臂能抡起百斤八角铁锤，落锤处岩土皆裂。' },
+    monk: { seal: '僧', tag: '狂战 · 旋风', skill: '月牙旋风', skillDesc: '挥舞禅杖高速旋身突进，沿途造成连续多段伤害。', lore: '破戒堕入魔道的武僧，颈挂重铁念珠，月牙禅杖卷起狂风横扫敌阵。' },
+    flame: { seal: '铳', tag: '火器 · 扇射', skill: '三连烈焰', skillDesc: '架起青铜火铳喷吐三发扇形火弹，封锁跳跃与走位。', lore: '头戴竹笠的火器营枪手，腰悬火药袋，擅长中远程炽焰齐射压制。' },
+    frost: { seal: '巫', tag: '控场 · 冰阵', skill: '寒霜冰阵', skillDesc: '双发冰锥齐射并在主角脚下凝结减速冰面，贴身会瞬移拉开。', lore: '戴着寒木假面的冰原术士，举杖可唤来刺骨冰锥与封路寒阵。' },
+    reaper: { seal: '镰', tag: '瞬步 · 勾魂', skill: '幽镰横扫', skillDesc: '瞬步切入中远距离甩出紫焰锁链镰刀，附带回拉压迫感。', lore: '游走血月与无光之地的冥府勾魂使，链镰所及处紫焰缠魂、难逃生天。' }
   };
   const MAJOR_BOSS_GALLERY = [
     { id: 'bossLava', bossKey: 'lava', seal: '熔', tag: '重装 · 熔岩巨像', lore: '镇守荒村尽头的火山巨像，裂岩之下涌动沸腾熔核，震地与落岩皆可移山。' },
@@ -657,11 +663,13 @@
           $('#detail-lore').textContent = info.lore;
           $('#detail-tag').textContent = info.tag;
           $('#detail-stats').innerHTML = `
-            <div class="stat-row"><span>生命</span><i class="stat-track"><b style="width:${Math.min(100, e.hp)}%"></b></i><em>${e.hp}</em></div>
+            <div class="stat-row"><span>生命</span><i class="stat-track"><b style="width:${Math.min(100, Math.round(e.hp / 1.4))}%"></b></i><em>${e.hp}</em></div>
             <div class="stat-row"><span>攻击</span><i class="stat-track"><b style="width:${Math.min(100, e.damage * 4)}%"></b></i><em>${e.damage}</em></div>
             <div class="stat-row"><span>移速</span><i class="stat-track"><b style="width:${Math.min(100, Math.round(e.speed / 3))}%"></b></i><em>${e.speed}</em></div>
             <div class="stat-row"><span>韧性</span><i class="stat-track"><b style="width:${Math.round((e.poise || 0) * 100)}%"></b></i><em>${Math.round((e.poise || 0) * 100)}</em></div>`;
-          $('#detail-skills').innerHTML = `<div class="skill-cell"><span class="skill-key">战</span><span class="skill-glyph">${info.seal}</span><div class="skill-copy"><b>作战特点</b><span>攻击距离 ${e.range} · 冷却 ${e.attackCd.toFixed(1)}s · 击败得分 ${e.score}</span></div></div>`;
+          $('#detail-skills').innerHTML = `
+            <div class="skill-cell"><span class="skill-key">技</span><span class="skill-glyph">${info.seal}</span><div class="skill-copy"><b>${info.skill || '作战特点'}</b><span>${info.skillDesc || ''}</span></div></div>
+            <div class="skill-cell"><span class="skill-key">数</span><span class="skill-glyph">战</span><div class="skill-copy"><b>基础参数</b><span>攻击距离 ${e.range} · 冷却 ${e.attackCd.toFixed(1)}s · 击败得分 ${e.score}</span></div></div>`;
           if (extra) extra.innerHTML = `<div class="extra-combo"><small>首领化</small><p>各章节中的镇关精英首领会以此兵种为原型，获得更高体格、强化伤害与专属名号。</p></div>`;
           const detail = $('#char-detail');
           detail.style.setProperty('--accent', st.color || '#c9a26a');
