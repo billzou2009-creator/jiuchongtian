@@ -95,15 +95,17 @@
         this.aiBgGrid = this.aiChapter === 1 ? 2 : 5;
       });
     };
-    if (this.aiChapter !== 1) {
+    const seqCounts = { 1: 11, 2: 15 };
+    const seqCount = seqCounts[this.aiChapter] || 0;
+    if (!seqCount) {
       fallback();
       return;
     }
-    // 第一章：11 张 2×2 高清分表，共 44 帧循环
+    // 章节 2×2 高清分表序列（第一章 11 张/44 帧，第二章 15 张/60 帧）
     const sheets2x2 = [];
     const load2x2 = (si) => {
-      if (si >= 11) return;
-      const sk = 'ch1_2x2_' + si;
+      if (si >= seqCount) return;
+      const sk = 'ch' + this.aiChapter + '_2x2_' + si;
       const srcs = inlineBgs[sk]
         ? [inlineBgs[sk]]
         : [`backgrounds/${sk}.webp`, `backgrounds/${sk}.png`, `backgrounds/${sk}.jpg`];
