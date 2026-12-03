@@ -354,6 +354,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .btn {
   position: relative;
   display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  flex-shrink: 0;
   height: 48px; padding: 0 22px;
   border-radius: 12px;
   font-size: 14px; letter-spacing: 0.12em;
@@ -918,6 +919,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   gap: 14px;
   overflow-y: auto;
 }
+.map-detail > * { flex-shrink: 0; }
 .md-head { position: relative; padding-right: 66px; }
 .md-chapter { font-size: 11px; letter-spacing: 0.26em; color: var(--gold); }
 .md-seal {
@@ -949,7 +951,7 @@ ul { margin: 0; padding: 0; list-style: none; }
   background: rgba(235, 200, 126, 0.07);
   border: 1px solid rgba(235, 200, 126, 0.16);
 }
-#btn-map-start { width: 100%; }
+#btn-map-start { width: 100%; min-height: 64px; height: auto; padding: 12px 18px; }
 .md-summary {
   display: flex; justify-content: space-between;
   font-size: 11px; letter-spacing: 0.06em; color: var(--muted);
@@ -1645,7 +1647,8 @@ ul { margin: 0; padding: 0; list-style: none; }
 
 /* 修行 / 加点 */
 .growth-entry {
-  width: 100%; height: 58px; margin-top: 2px;
+  width: 100%; min-height: 58px; height: auto; padding: 10px 16px; margin-top: 2px;
+  flex-shrink: 0;
   justify-content: flex-start; text-align: left;
   border-color: rgba(126, 240, 196, 0.28);
   background: linear-gradient(90deg, rgba(64, 165, 146, 0.12), rgba(14, 22, 32, 0.72));
@@ -2051,8 +2054,8 @@ ul { margin: 0; padding: 0; list-style: none; }
   .title-copy { position: relative; z-index: 3; padding-bottom: 0; }
   .title-copy .logo-main { font-size: clamp(56px, 13vw, 108px); }
   .title-copy .logo-sub { font-size: clamp(28px, 7vw, 56px); }
-  .map-body { grid-template-columns: 1fr; gap: 14px; }
-  .map-detail { min-height: 0; }
+  .map-body { grid-template-columns: 1fr; gap: 14px; flex: 0 0 auto; }
+  .map-detail { min-height: 0; overflow: visible; }
   .map-grid { min-height: 44dvh; }
   .map-side { min-height: 44dvh; }
   .chapter-tabs { gap: 7px; }
@@ -2326,8 +2329,8 @@ ul { margin: 0; padding: 0; list-style: none; }
   .md-meta { padding: 7px 0; gap: 4px; }
   .md-head p, .md-summary { display: none; }
   .md-head h3 { font-size: 18px; }
-  .growth-entry { height: 46px; }
-  #btn-map-start { height: 50px; }
+  .growth-entry { min-height: 46px; height: auto; padding: 7px 14px; }
+  #btn-map-start { min-height: 50px; height: auto; padding: 8px 16px; }
   .modal-card { padding: 18px 22px; }
   .result-card h2 { font-size: 24px; }
   .result-grid { margin: 12px 0 14px; padding: 10px; }
