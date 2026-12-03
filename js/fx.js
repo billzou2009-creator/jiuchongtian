@@ -79,7 +79,7 @@
             im.src = srcs9[idx];
           };
           try9(0);
-        } else if (BOSS_HD_VFX_IDS[id] && (id === 'bossLava' || id === 'bossFrost' || id === 'bossVoid' || id === 'bossChilian' || inline[id + '_hd0'] || inline[id + '_hd1'] || inline[id + '_hd2'])) {
+        } else if (BOSS_HD_VFX_IDS[id] && (id === 'bossLava' || id === 'bossFrost' || id === 'bossVoid' || id === 'bossChilian' || id === 'bossGuixu' || inline[id + '_hd0'] || inline[id + '_hd1'] || inline[id + '_hd2'])) {
           for (let part = 0; part < 3; part++) {
             const kHd = `${id}_hd${part}`;
             const srcsHd = inline[kHd] ? [inline[kHd]] : [`vfx/${kHd}.webp`, `vfx/${kHd}.png`, `vfx/${kHd}.jpg`];
