@@ -72,8 +72,9 @@
     this._h = 0;
     this.aiBg = null;
     this.aiBgFrames = [];
+    this.aiBg2x2Sheets = [];
     this.aiChapter = Math.min(level.chapterId || 1, 9);
-    // 优先加载多帧整幅高清序列 chN_hd0..hd7（满分辨率动态循环），其次单张 chN_hd，最后回退旧版拼图
+    // 优先加载多张 2×2 高清分表序列 chN_2x2_0..15（每张4帧，支持最多64帧流畅循环），其次单张/旧版拼图
     this.aiBgGrid = this.aiChapter === 1 ? 2 : 5;
     const inlineBgs = window.SQ_INLINE_BGS || {};
     const loadFirst = (srcs, idx, onOk, onFail) => {
@@ -87,11 +88,36 @@
     const fallbackSrcs = inlineBgs[key]
       ? [inlineBgs[key]]
       : [`backgrounds/${key}.webp`, `backgrounds/${key}.png`, `backgrounds/${key}.jpg`];
-    loadFirst(fallbackSrcs, 0, (im) => {
-      this.aiBg = im;
-      this.aiBgFrames = [];
-      this.aiBgGrid = this.aiChapter === 1 ? 2 : 5;
-    });
+    const fallback = () => {
+      loadFirst(fallbackSrcs, 0, (im) => {
+        this.aiBg = im;
+        this.aiBgFrames = [];
+        this.aiBgGrid = this.aiChapter === 1 ? 2 : 5;
+      });
+    };
+    if (this.aiChapter !== 1) {
+      fallback();
+      return;
+    }
+    // 第一章：11 张 2×2 高清分表，共 44 帧循环
+    const sheets2x2 = [];
+    const load2x2 = (si) => {
+      if (si >= 11) return;
+      const sk = 'ch1_2x2_' + si;
+      const srcs = inlineBgs[sk]
+        ? [inlineBgs[sk]]
+        : [`backgrounds/${sk}.webp`, `backgrounds/${sk}.png`, `backgrounds/${sk}.jpg`];
+      loadFirst(srcs, 0, (im) => {
+        sheets2x2[si] = im;
+        this.aiBg2x2Sheets = sheets2x2.filter(Boolean);
+        this.aiBg = this.aiBg2x2Sheets[0];
+        this.aiBgGrid = 2;
+        load2x2(si + 1);
+      }, () => {
+        if (si === 0) fallback();
+      });
+    };
+    load2x2(0);
   }
 
   Background.prototype._initWeather = function (w, h) {
@@ -160,7 +186,25 @@
     ctx.save();
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    if (grid === 1) {
+    if (this.aiBg2x2Sheets && this.aiBg2x2Sheets.length >= 2) {
+      const sheets = this.aiBg2x2Sheets;
+      const total = sheets.length * 4;
+      const fps = 12;
+      const fExact = (this.time * fps) % total;
+      const f0 = Math.floor(fExact) % total;
+      const f1 = (f0 + 1) % total;
+      const blend = fExact - Math.floor(fExact);
+      const im0 = sheets[Math.floor(f0 / 4)], c0 = f0 % 4;
+      const im1 = sheets[Math.floor(f1 / 4)], c1 = f1 % 4;
+      const cw0 = (im0.naturalWidth || im0.width) / 2, ch0 = (im0.naturalHeight || im0.height) / 2;
+      const cw1 = (im1.naturalWidth || im1.width) / 2, ch1 = (im1.naturalHeight || im1.height) / 2;
+      ctx.globalAlpha = 0.98;
+      ctx.drawImage(im0, (c0 % 2) * cw0, Math.floor(c0 / 2) * ch0, cw0, ch0, dx, dy, dw, dh);
+      if (blend > 0.02) {
+        ctx.globalAlpha = 0.98 * blend;
+        ctx.drawImage(im1, (c1 % 2) * cw1, Math.floor(c1 / 2) * ch1, cw1, ch1, dx, dy, dw, dh);
+      }
+    } else if (grid === 1) {
       const frames = this.aiBgFrames;
       if (frames && frames.length >= 2) {
         const n = frames.length;
