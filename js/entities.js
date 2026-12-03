@@ -1797,17 +1797,17 @@
         this.strokeWidth = base.stroke + 1.3;
         if (this.isRush) {
           const chScale = Math.floor(this.rushIndex / 3);
-          const baseHp = Math.max(def.hp || 500, 1250 + chScale * 260);
-          const baseDmg = Math.max(def.damage || 14, 22 + chScale * 2.1);
+          const baseHp = Math.max(def.hp || 500, 1750 + chScale * 380);
+          const baseDmg = Math.max(def.damage || 14, 28 + chScale * 3.0);
           if (this.rushPack) {
-            // 四首齐出：单体血量与伤害适度下调，避免四人秒杀
-            this.maxHp = Math.round(baseHp * (1.05 + rushP * 0.55));
-            this.damage = baseDmg * (2.75 + rushP * 1.05);
-            this.speed = base.speed * 1.12;
-          } else {
-            this.maxHp = Math.round(baseHp * (2.55 + rushP * 1.15));
-            this.damage = baseDmg * (5.0 + rushP * 1.8);
+            // 四首齐出：高血高攻终局强度
+            this.maxHp = Math.round(baseHp * (1.45 + rushP * 0.85));
+            this.damage = baseDmg * (4.2 + rushP * 1.8);
             this.speed = base.speed * 1.24;
+          } else {
+            this.maxHp = Math.round(baseHp * (3.2 + rushP * 1.5));
+            this.damage = baseDmg * (6.8 + rushP * 2.4);
+            this.speed = base.speed * 1.32;
           }
         } else {
           const earlyHp = level && level.id === 1 ? 0.68 : (level && level.id === 2 ? 0.80 : 1);
@@ -1826,8 +1826,8 @@
         this.vx = 0;
         this.vy = 0;
         this.facing = -1;
-        this.specialCd = this.rushPack ? (3.6 + this.packSlot * 0.9) : (this.isRush ? 3.0 : (chIdx < 2 ? 3.4 : 2.7));
-        this.attackCd = this.rushPack ? (0.85 + this.packSlot * 0.28) : (this.isRush ? 0.68 : (chIdx < 2 ? 0.72 : 0.58));
+        this.specialCd = this.rushPack ? (2.5 + this.packSlot * 0.65) : (this.isRush ? 2.2 : (chIdx < 2 ? 3.4 : 2.7));
+        this.attackCd = this.rushPack ? (0.62 + this.packSlot * 0.2) : (this.isRush ? 0.52 : (chIdx < 2 ? 0.72 : 0.58));
       } else {
         const cfg = SQ.DATA.BOSSES[def.bossId];
         this.cfg = cfg;
@@ -1842,13 +1842,13 @@
         this.scale = cfg.scale;
         this.strokeWidth = cfg.stroke;
         if (this.isRush) {
-          // 守关大首领孤身压阵：大幅强化血量、攻击与攻势
+          // 守关大首领孤身压阵：终局高压血量、攻击与攻势
           const chScale = Math.floor(this.rushIndex / 3);
-          const baseHp = Math.max(cfg.hp, 2200 + chScale * 280);
-          const baseDmg = Math.max(cfg.damage, 24 + chScale * 1.5);
-          this.maxHp = Math.round(baseHp * (2.1 + rushP * 0.9));
-          this.damage = baseDmg * (3.8 + rushP * 1.2);
-          this.speed = 180;
+          const baseHp = Math.max(cfg.hp, 3400 + chScale * 520);
+          const baseDmg = Math.max(cfg.damage, 30 + chScale * 2.6);
+          this.maxHp = Math.round(baseHp * (2.85 + rushP * 1.35));
+          this.damage = baseDmg * (5.6 + rushP * 2.2);
+          this.speed = 212;
         } else {
           this.maxHp = Math.round(cfg.hp * (1.60 + chIdx * 0.26));
           this.damage = cfg.damage * (2.95 + chIdx * 0.68);
@@ -2017,12 +2017,12 @@
         this.vx = U.approach(this.vx, 0, 2200 * dt);
         if (this.stateT >= 0.4) {
           this.state = 'recover'; this.stateT = 0;
-          this.attackCd = this.rushPack ? (0.95 + Math.random() * 0.48) : (this.isRush ? (0.52 + Math.random() * 0.34) : (0.58 + Math.random() * 0.40));
+          this.attackCd = this.rushPack ? (0.68 + Math.random() * 0.35) : (this.isRush ? (0.42 + Math.random() * 0.28) : (0.58 + Math.random() * 0.40));
           this.setAnim('idle', 0, true);
         }
       } else if (this.state === 'recover') {
         this.vx = U.approach(this.vx, 0, 2200 * dt);
-        if (this.stateT >= (this.isRush ? 0.38 : 0.40)) { this.state = 'idle'; this.stateT = 0; }
+        if (this.stateT >= (this.isRush ? 0.30 : 0.40)) { this.state = 'idle'; this.stateT = 0; }
       }
       if (this.state !== 'windup' && this.state !== 'active') {
         if (dist > this.range * 0.85) this.setAnim(Math.abs(this.vx) > 20 ? 'run' : 'idle');
@@ -2033,7 +2033,7 @@
     eliteSpecial() {
       const G = SQ.game;
       const p = G.player;
-      this.specialCd = this.rushPack ? (4.4 + Math.random() * 1.6) : (this.isRush ? (2.9 + Math.random() * 1.0) : (3.3 + Math.random() * 1.1));
+      this.specialCd = this.rushPack ? (3.0 + Math.random() * 1.1) : (this.isRush ? (2.2 + Math.random() * 0.8) : (3.3 + Math.random() * 1.1));
       const base = this.def.base;
       if (base === 'archer') {
         this.setAnim('cast', 0.5, true);
@@ -2146,7 +2146,7 @@
           this.ability = null;
           this.currentSkillId = '';
           this.state = 'idle';
-          this.cooldown = this.isRush ? (this.phase2 ? 0.38 : 0.68) : (this.phase2 ? 0.42 : 0.78);
+          this.cooldown = this.isRush ? (this.phase2 ? 0.24 : 0.48) : (this.phase2 ? 0.42 : 0.78);
           this.setAnim('idle', 0, true);
         }
       } else {

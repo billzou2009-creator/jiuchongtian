@@ -509,7 +509,6 @@
           const remain = this.countAliveEnemies();
           FX.text(boss.x, boss.y - 120, boss.name + ' · 击破', { color: '#ffe6ac', size: 17, life: 1.0 });
           if (remain > 0) {
-            this.player.heal(Math.round(this.player.maxHp * 0.14));
             this.player.energy = Math.min(this.player.maxEnergy, this.player.energy + 10);
             this.player.energy2 = Math.min(this.player.maxEnergy2, this.player.energy2 + 10);
             SQ.UI.showToast(boss.name + ' 已破 · 余 ' + remain + ' 首', 'boss');
