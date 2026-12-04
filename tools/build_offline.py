@@ -1,15 +1,23 @@
 #!/usr/bin/env python3
 """把《火柴人 · 九重关》打包成一个完全离线的 HTML 文件。"""
 from pathlib import Path
+import argparse
 import base64
 import re
 
+parser = argparse.ArgumentParser()
+parser.add_argument('--mobile', action='store_true', help='生成平板/手机触屏离线版')
+ARGS = parser.parse_args()
+MOBILE = ARGS.mobile
+
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'build' / '火柴人九重关-离线版.html'
+OUT = ROOT / 'build' / ('火柴人九重关-移动端离线版.html' if MOBILE else '火柴人九重关-离线版.html')
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 html = (ROOT / 'index.html').read_text(encoding='utf-8')
 css = (ROOT / 'styles.css').read_text(encoding='utf-8')
+if MOBILE:
+    css += '\n\n/* ── 移动端离线版触屏补丁 ── */\n' + (ROOT / 'styles-mobile.css').read_text(encoding='utf-8')
 favicon = (ROOT / 'icons' / 'favicon.svg').read_bytes()
 favicon_uri = 'data:image/svg+xml;base64,' + base64.b64encode(favicon).decode('ascii')
 
@@ -37,6 +45,10 @@ for name in SCRIPTS:
     if not pattern.search(html):
         raise SystemExit(f'找不到脚本引用：{name}')
     html = pattern.sub(lambda m: f'<script>\n/* {name} */\n{source}\n</script>', html, count=1)
+
+if MOBILE:
+    mobile_js = (ROOT / 'js' / 'mobile.js').read_text(encoding='utf-8').replace('</script>', '<\\/script>')
+    html = html.replace('</body>', f'<script>\n/* mobile.js — 平板/手机触屏补丁 */\n{mobile_js}\n</script>\n</body>', 1)
 
 # 内联 portraits/ 中的立绘（如果用户已放入）
 PORTRAITS_DIR = ROOT / 'portraits'
@@ -101,8 +113,8 @@ if inline_vfx:
 # 离线文件不需要 Service Worker
 html = html.replace('    registerServiceWorker();', '    // 单文件离线版不注册 Service Worker')
 html = html.replace('<title>火柴人 · 九重关｜2D 横版闯关</title>',
-                    '<title>火柴人 · 九重关｜2D 横版闯关 · 离线版</title>')
-html = html.replace('</head>', '  <script>window.SQ_OFFLINE = true;</script>\n  <!-- 单文件离线版：不依赖外网、不依赖本机服务 -->\n</head>')
+                    '<title>火柴人 · 九重关｜2D 横版闯关 · ' + ('平板手机离线版' if MOBILE else '离线版') + '</title>')
+html = html.replace('</head>', '  <script>window.SQ_OFFLINE = true;' + (' window.SQ_MOBILE_EDITION = true;' if MOBILE else '') + '</script>\n  <!-- 单文件离线版：不依赖外网、不依赖本机服务 -->\n</head>')
 
 OUT.write_text(html, encoding='utf-8')
 print(f'已生成：{OUT}')

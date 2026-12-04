@@ -1,0 +1,83 @@
+/* ═══════════════════════════════════════════════════════════
+   火柴人 · 九重关 — 平板 / 手机离线版触屏补丁
+   独立文件：不改动在线版与桌面离线版样式
+   ═══════════════════════════════════════════════════════════ */
+html.mobile-edition,
+html.mobile-edition body {
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+}
+html.mobile-edition body { touch-action: manipulation; }
+html.mobile-edition .desktop-hints,
+html.mobile-edition .stick-hint,
+html.mobile-edition .act-btn .key { display: none !important; }
+html.mobile-edition .act-btn {
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+html.mobile-edition .joystick { opacity: 0.88; }
+html.mobile-edition .joystick.idle { opacity: 0.66; }
+
+/* 手机竖屏：加大拇指区，避免小按钮误触 */
+@media (max-width: 760px) and (orientation: portrait) {
+  html.mobile-edition .action-pad {
+    --u: clamp(0.88px, 0.24vw + 0.8px, 0.98px);
+    right: calc(8px + var(--safe-r));
+    bottom: calc(12px + var(--safe-b));
+  }
+  html.mobile-edition .joystick {
+    width: clamp(104px, 28vw, 120px);
+    height: clamp(104px, 28vw, 120px);
+    left: calc(10px + var(--safe-l));
+    bottom: calc(14px + var(--safe-b));
+  }
+  html.mobile-edition .stick-knob {
+    width: 48px; height: 48px; margin: -24px 0 0 -24px;
+  }
+}
+/* 手机横屏：按钮再大一号，拇指更好压 */
+@media (max-height: 500px) and (orientation: landscape) {
+  html.mobile-edition .action-pad {
+    --u: clamp(0.94px, 0.24dvh + 0.3px, 1.06px);
+    right: calc(10px + var(--safe-r));
+    bottom: calc(8px + var(--safe-b));
+  }
+  html.mobile-edition .joystick {
+    width: clamp(108px, 27dvh, 124px);
+    height: clamp(108px, 27dvh, 124px);
+    left: calc(12px + var(--safe-l));
+    bottom: calc(10px + var(--safe-b));
+  }
+  html.mobile-edition .stick-knob {
+    width: 48px; height: 48px; margin: -24px 0 0 -24px;
+  }
+  html.mobile-edition .boss-hud { width: min(500px, 68vw); }
+}
+/* 平板触屏：保持一臂距离也能看清与按准 */
+@media (min-width: 768px) and (min-height: 501px) and (max-width: 1366px) and (pointer: coarse) {
+  html.mobile-edition .action-pad {
+    --u: clamp(1.16px, 0.12vw + 1px, 1.32px);
+    right: calc(20px + var(--safe-r));
+    bottom: calc(18px + var(--safe-b));
+  }
+  html.mobile-edition .joystick {
+    width: clamp(148px, 13vw, 168px);
+    height: clamp(148px, 13vw, 168px);
+    left: calc(24px + var(--safe-l));
+    bottom: calc(22px + var(--safe-b));
+  }
+  html.mobile-edition .stick-knob {
+    width: 64px; height: 64px; margin: -32px 0 0 -32px;
+  }
+  html.mobile-edition .act-btn .glyph { font-size: calc(23 * var(--u)); }
+}
+
+/* 全屏按钮：标题栏与战斗 HUD 都使用现有按钮样式 */
+html.mobile-edition .mobile-fs-title .ico { font-size: 15px; }
+html.mobile-edition .mobile-fs-hud { font-size: 14px; line-height: 1; }
+html.mobile-edition:fullscreen #app { height: 100dvh; }
+
+/* 竖屏提示更持久，告诉玩家可以全屏横屏 */
+@media (orientation: portrait) and (max-width: 560px) {
+  html.mobile-edition .rotate-hint { animation-duration: 9s; }
+}
