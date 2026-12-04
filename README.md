@@ -69,6 +69,14 @@ python3 tools/build_offline.py
 
 输出：`build/火柴人九重关-离线版.html`。这个文件可以单独拷到平板/电脑，直接双击打开。
 
+### 平板 / 手机离线版
+
+```bash
+python3 tools/build_offline.py --mobile
+```
+
+输出：`build/火柴人九重关-移动端离线版.html`。带更大的虚拟摇杆与技能键、触屏全屏入口，可单独拷到平板或手机直接打开。
+
 ### PWA 图标
 
 ```bash
