@@ -131,6 +131,7 @@
     const loadOne = (si, onDone) => {
       if (sheets2x2[si]) { if (onDone) onDone(); return; }
       const sk = 'ch' + chId + '_2x2_' + si;
+      if (window.SQ_OFFLINE && !inlineBgs[sk]) { if (onDone) onDone(); return; }
       const srcs = inlineBgs[sk]
         ? [inlineBgs[sk]]
         : [`backgrounds/${sk}.webp`, `backgrounds/${sk}.png`, `backgrounds/${sk}.jpg`];
@@ -157,6 +158,7 @@
     this._preloaded[target] = arr;
     for (let si = 0; si < 15; si++) {
       const sk = 'ch' + target + '_2x2_' + si;
+      if (window.SQ_OFFLINE && !inlineBgs[sk]) continue;
       const im = new Image();
       im.onload = () => { arr[si] = im; };
       im.src = inlineBgs[sk] || `backgrounds/${sk}.webp`;

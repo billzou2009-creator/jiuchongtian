@@ -11,7 +11,7 @@ ARGS = parser.parse_args()
 MOBILE = ARGS.mobile
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'build' / ('火柴人九重关-移动端离线版.html' if MOBILE else '火柴人九重关-离线版.html')
+OUT = ROOT / 'build' / ('火柴人九重关-苹果平板手机离线版.html' if MOBILE else '火柴人九重关-离线版.html')
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 html = (ROOT / 'index.html').read_text(encoding='utf-8')
@@ -80,7 +80,7 @@ if inline_sprites:
     sp_js = '<script>window.SQ_INLINE_SPRITES = ' + json.dumps(inline_sprites, ensure_ascii=False) + ';</script>\n'
     html = html.replace('</head>', sp_js + '</head>', 1)
 
-# 内联 backgrounds/ 中的逐帧动画背景（如果用户已放入）
+# 内联 backgrounds/ 中的逐帧动画背景（移动端每章精选 3 张 2×2=12 帧，兼顾流畅动态与 iOS/iPadOS 文件 App 内存限制）
 BGS_DIR = ROOT / 'backgrounds'
 inline_bgs = {}
 if BGS_DIR.exists():
@@ -88,6 +88,10 @@ if BGS_DIR.exists():
     for p in sorted(BGS_DIR.iterdir()):
         ext = p.suffix.lower()
         if p.is_file() and ext in mime_map:
+            if MOBILE and '_2x2_' in p.stem:
+                idx_str = p.stem.rsplit('_2x2_', 1)[-1]
+                if idx_str.isdigit() and int(idx_str) >= 3:
+                    continue
             b64 = base64.b64encode(p.read_bytes()).decode('ascii')
             inline_bgs[p.stem] = f'data:{mime_map[ext]};base64,{b64}'
 if inline_bgs:

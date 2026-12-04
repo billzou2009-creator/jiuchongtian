@@ -11,6 +11,10 @@ html.mobile-edition body { touch-action: manipulation; }
 html.mobile-edition .desktop-hints,
 html.mobile-edition .stick-hint,
 html.mobile-edition .act-btn .key { display: none !important; }
+html.mobile-edition .joystick,
+html.mobile-edition .move-zone { display: block !important; }
+html.mobile-edition #app,
+html.mobile-edition .hud,
 html.mobile-edition .act-btn {
   -webkit-user-select: none; user-select: none;
   -webkit-touch-callout: none;

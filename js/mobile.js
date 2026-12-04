@@ -5,6 +5,17 @@
   root.classList.add('mobile-edition');
   window.SQ_MOBILE_EDITION = true;
 
+  // 苹果 iOS / iPadOS：首触解锁音频并阻止双指缩放手势
+  const unlockIosAudio = () => {
+    if (window.SQ && SQ.Audio && SQ.Audio.unlock) {
+      try { SQ.Audio.unlock(); } catch (e) {}
+    }
+  };
+  window.addEventListener('touchstart', unlockIosAudio, { passive: true });
+  window.addEventListener('touchend', unlockIosAudio, { passive: true });
+  document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('gesturechange', (e) => e.preventDefault(), { passive: false });
+
   const canFullscreen = !!(root.requestFullscreen || root.webkitRequestFullscreen);
   const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
 
