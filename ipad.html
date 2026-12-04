@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="styles.css?v=100">
+<link rel="stylesheet" href="styles.css?v=102">
 </head>
 <body>
 <div id="app">
@@ -58,6 +58,7 @@
           </button>
           <div class="title-menu-row">
             <button id="btn-roster" class="btn btn-ghost">角色图鉴</button>
+            <button id="btn-dojo" class="btn btn-ghost btn-dojo">演武场</button>
             <button id="btn-crack" class="btn btn-ghost btn-crack hidden">破解版 · 一键全解</button>
             <button id="btn-newrun" class="btn btn-ghost hidden">另起一行</button>
           </div>
@@ -144,11 +145,14 @@
           <div class="kicker"><span></span>NINE REALMS</div>
           <h2>九重关</h2>
         </div>
-        <button id="map-char" class="char-chip" title="更换角色">
-          <span class="chip-seal" id="map-char-seal">炎</span>
-          <span class="chip-copy"><small>出战角色</small><b id="map-char-name">赤霄</b></span>
-          <span class="chip-edit">更换</span>
-        </button>
+        <div class="map-head-right">
+          <button id="btn-map-dojo" class="icon-pill map-dojo-btn" title="进入演武场练招测秒伤"><span class="ico">武</span><span class="txt">演武场</span></button>
+          <button id="map-char" class="char-chip" title="更换角色">
+            <span class="chip-seal" id="map-char-seal">炎</span>
+            <span class="chip-copy"><small>出战角色</small><b id="map-char-name">赤霄</b></span>
+            <span class="chip-edit">更换</span>
+          </button>
+        </div>
       </header>
 
       <div class="chapter-tabs" id="chapter-tabs"></div>
@@ -185,6 +189,7 @@
             <span class="btn-arrow">＋</span>
           </button>
           <button id="btn-map-start" class="btn btn-primary btn-big"><span class="btn-ico">战</span><span class="btn-body"><b>进入此关</b><small id="map-start-sub">第一重 · 荒村 · 暮色</small></span><span class="btn-arrow">→</span></button>
+          <button id="btn-map-fresh-rush" class="btn btn-ghost fresh-rush-btn hidden">重新从第 1 段挑战</button>
           <div class="md-summary"><span>共获 <b id="map-stars-total">0</b> / <span id="map-stars-max">45</span> 星</span><span id="map-cleared">已破 0 关</span></div>
         </aside>
       </div>
@@ -229,6 +234,27 @@
             </div>
             <div class="bar boss-bar"><i id="boss-hp-ghost"></i><i id="boss-hp"></i></div>
           </div>
+        </div>
+      </div>
+
+      <div id="training-panel" class="training-panel hidden">
+        <div class="tp-row tp-chars">
+          <button class="tp-btn active" data-tchar="chixiao">赤霄</button>
+          <button class="tp-btn" data-tchar="qinglan">青岚</button>
+          <button class="tp-btn" data-tchar="xuantie">玄铁</button>
+          <button class="tp-btn" data-tchar="bailu">白露</button>
+        </div>
+        <div class="tp-row tp-opts">
+          <button class="tp-btn on" data-topt="noCd">无冷却</button>
+          <button class="tp-btn on" data-topt="infEnergy">无限气</button>
+          <button class="tp-btn" data-topt="dummyAttack">木桩反击</button>
+          <button class="tp-btn tp-act" id="btn-tp-reset">清零</button>
+          <button class="tp-btn tp-exit" id="btn-tp-exit">退出</button>
+        </div>
+        <div class="tp-stats">
+          <div><small>秒伤 DPS</small><b id="tp-dps">0</b></div>
+          <div><small>总伤害</small><b id="tp-total">0</b></div>
+          <div><small>最高单击</small><b id="tp-max">0</b></div>
         </div>
       </div>
 
@@ -438,15 +464,15 @@
   </div>
 </div>
 
-<script src="js/util.js?v=100"></script>
-<script src="js/audio.js?v=100"></script>
-<script src="js/fx.js?v=100"></script>
-<script src="js/rig.js?v=100"></script>
-<script src="js/data.js?v=100"></script>
-<script src="js/background.js?v=100"></script>
-<script src="js/entities.js?v=100"></script>
-<script src="js/game.js?v=100"></script>
-<script src="js/ui.js?v=100"></script>
-<script src="js/main.js?v=100"></script>
+<script src="js/util.js?v=102"></script>
+<script src="js/audio.js?v=102"></script>
+<script src="js/fx.js?v=102"></script>
+<script src="js/rig.js?v=102"></script>
+<script src="js/data.js?v=102"></script>
+<script src="js/background.js?v=102"></script>
+<script src="js/entities.js?v=102"></script>
+<script src="js/game.js?v=102"></script>
+<script src="js/ui.js?v=102"></script>
+<script src="js/main.js?v=102"></script>
 </body>
 </html>

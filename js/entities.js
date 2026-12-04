@@ -233,7 +233,7 @@
           const I = SQ.Input;
           if (this.peek('ult') && this.energy >= 100) {
             I.consume('ult'); this.endAction(); this.startUlt();
-          } else if (this.peek('ult2') && this.energy2 >= 100 && SQ.Save.hasUlt2()) {
+          } else if (this.peek('ult2') && this.energy2 >= 100 && (this.hasUlt2 || SQ.Save.hasUlt2())) {
             I.consume('ult2'); this.endAction(); this.startUlt2();
           } else {
             for (let i = 0; i < 3; i++) {
@@ -265,7 +265,7 @@
       }
       if (this.peek('ult2') && this.energy2 >= 100) {
         I.consume('ult2');
-        if (!SQ.Save.hasUlt2()) { SQ.Game.toastShort('通关第二章解锁第二奥义', 'ult'); return; }
+        if (!this.hasUlt2 && !SQ.Save.hasUlt2()) { SQ.Game.toastShort('通关第二章解锁第二奥义', 'ult'); return; }
         this.startUlt2();
         return;
       }
@@ -958,7 +958,7 @@
 
     startUlt2() {
       if (this.dead || this.action || this.energy2 < 100 || !this.char.ult2) return;
-      if (!SQ.Save.hasUlt2()) return;
+      if (!this.hasUlt2 && !SQ.Save.hasUlt2()) return;
       const G = SQ.game;
       const self = this;
       const ult2Lv = this.ult2Level();
@@ -1303,6 +1303,22 @@
       this.hpShow = 0;
       this.score = cfg.score;
       this.frozen = 0;
+      this.isDummy = !!opts.isDummy;
+      if (this.isDummy) {
+        this.anchorX = x;
+        this.maxHp = 999999;
+        this.hp = 999999;
+        this.damage = 14;
+        this.speed = 0;
+        this.scale = 1.12;
+        this.flying = false;
+        this.y = GROUND;
+        this.invuln = 0;
+        this.dummyTilt = 0;
+        this.dummyTiltV = 0;
+        this.dummyAtkCd = 2.6;
+        this.state = 'idle';
+      }
     }
 
     setAnim(name, dur, force) {
@@ -1319,6 +1335,10 @@
       this.invuln = Math.max(0, this.invuln - dt);
       this.hpShow = Math.max(0, this.hpShow - dt);
       if (this.slowT > 0) this.slowT = Math.max(0, this.slowT - dt);
+      if (this.isDummy) {
+        this.updateDummy(dt);
+        return;
+      }
 
       if (this.dead) {
         this.deadT += dt;
@@ -1701,6 +1721,17 @@
       FX.text(this.x + U.rand(-26, 26), this.y - 96 * this.scale - U.rand(0, 18), Math.round(dmg), {
         color: opts.crit ? '#ffe08a' : '#fff1cf', size: opts.crit ? 23 : 16, crit: !!opts.crit, life: 0.65
       });
+      if (this.isDummy) {
+        this.hp = this.maxHp;
+        this.hpShow = 0;
+        const dir = opts.dir || 1;
+        this.dummyTiltV = (this.dummyTiltV || 0) + dir * (opts.heavy ? 6.8 : 4.2);
+        this.vx = dir * Math.min(180, (opts.knock || 60) * 0.45);
+        if (opts.launch && this.y >= GROUND - 2) this.vy = Math.max(-240, opts.launch * 0.35);
+        this.hitstun = Math.max(this.hitstun, opts.heavy ? 0.16 : 0.08);
+        FX.sparks(this.x, this.y - 62 * this.scale, '#e6b872', opts.heavy ? 9 : 5, dir);
+        return dmg;
+      }
       if (blocked) {
         FX.sparks(this.x + (p.x > this.x ? 18 : -18), this.y - 55, '#bcd8f0', 7, p.x > this.x ? -1 : 1);
         SQ.Audio.play('block');
@@ -1716,6 +1747,129 @@
       }
       if (this.hp <= 0) this.die();
       return dmg;
+    }
+
+    updateDummy(dt) {
+      const G = SQ.game;
+      const p = G.player;
+      this.hp = this.maxHp;
+      this.dead = false;
+      this.facing = (p && p.x >= this.x) ? 1 : -1;
+      if (this.hitstun > 0) this.hitstun = Math.max(0, this.hitstun - dt);
+      // 弹簧回摆
+      const kSpring = 48, damp = 7.5;
+      this.dummyTiltV += (-kSpring * this.dummyTilt - damp * this.dummyTiltV) * dt;
+      this.dummyTilt = U.clamp(this.dummyTilt + this.dummyTiltV * dt, -0.45, 0.45);
+      // 物理回弹到演武桩锚点
+      this.vy += GRAV * dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      if (this.y >= GROUND) { this.y = GROUND; this.vy = 0; }
+      this.vx = U.approach(this.vx, 0, 1400 * dt);
+      if (this.hitstun <= 0 && Math.abs(this.x - this.anchorX) > 2) {
+        this.x = U.damp(this.x, this.anchorX, 3.8, dt);
+      }
+      // 可选：木桩反击练习
+      const canAtk = !!(G.trainingOpts && G.trainingOpts.dummyAttack);
+      if (!canAtk) {
+        this.state = 'idle';
+        this.stateT = 0;
+        this.dummyAtkCd = 1.6;
+        return;
+      }
+      this.stateT += dt;
+      if (this.state === 'idle') {
+        this.dummyAtkCd -= dt;
+        if (this.dummyAtkCd <= 0 && p && !p.dead && Math.abs(p.x - this.x) < 165) {
+          this.state = 'windup';
+          this.stateT = 0;
+          SQ.Audio.play('charge');
+        }
+      } else if (this.state === 'windup') {
+        if (this.stateT >= 0.65) {
+          this.state = 'active';
+          this.stateT = 0;
+          this.dummyTiltV += this.facing * 5.2;
+          FX.slash(this.x + this.facing * 42, this.y - 62, {
+            r: 86, a0: -1.1, a1: 1.0, dir: this.facing, color: '#e6b872', life: 0.22, width: 10
+          });
+          if (p && !p.dead && Math.abs(p.x - this.x) < 125 && Math.abs((p.y - 55) - (this.y - 55)) < 110) {
+            G.hurtPlayer(this.damage, this.x, { knock: 180 });
+          }
+          SQ.Audio.play('heavySwing');
+        }
+      } else if (this.state === 'active') {
+        if (this.stateT >= 0.32) {
+          this.state = 'idle';
+          this.stateT = 0;
+          this.dummyAtkCd = 2.2;
+        }
+      }
+    }
+
+    drawDummy(ctx) {
+      const s = this.scale || 1.12;
+      ctx.save();
+      ctx.translate(this.x, this.y);
+      // 地面底座阴影
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 34 * s, 9 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // 底座石盘
+      ctx.fillStyle = '#3a3430';
+      ctx.strokeStyle = 'rgba(235,200,126,0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, -3 * s, 26 * s, 7 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // 受击摇摆主体
+      ctx.rotate(this.dummyTilt || 0);
+      const flash = this.hurtFlash > 0;
+      // 主桩木身
+      const grad = ctx.createLinearGradient(-13 * s, 0, 13 * s, 0);
+      grad.addColorStop(0, flash ? '#fff2d8' : '#5e3d24');
+      grad.addColorStop(0.45, flash ? '#ffffff' : '#9c6b3f');
+      grad.addColorStop(1, flash ? '#f5d8a8' : '#4a2e1a');
+      ctx.fillStyle = grad;
+      U.roundRect(ctx, -12 * s, -102 * s, 24 * s, 98 * s, 8 * s);
+      ctx.fill();
+      ctx.strokeStyle = flash ? '#fff' : '#2a180d';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // 顶部圆木头
+      ctx.beginPath();
+      ctx.arc(0, -108 * s, 14 * s, 0, Math.PI * 2);
+      ctx.fillStyle = flash ? '#ffffff' : '#8c5e35';
+      ctx.fill();
+      ctx.stroke();
+      // 红色束腰绸带与靶心
+      ctx.fillStyle = flash ? '#ffd6c8' : '#b83227';
+      ctx.fillRect(-13 * s, -66 * s, 26 * s, 14 * s);
+      ctx.strokeStyle = '#f2cf88';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, -59 * s, 5 * s, 0, Math.PI * 2);
+      ctx.stroke();
+      // 咏春木人桩双臂与横桩腿
+      ctx.strokeStyle = flash ? '#fff6e0' : '#7b4f2b';
+      ctx.lineWidth = 7 * s;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-10 * s, -82 * s); ctx.lineTo(-30 * s, -74 * s);
+      ctx.moveTo(10 * s, -74 * s); ctx.lineTo(30 * s, -66 * s);
+      ctx.moveTo(8 * s, -32 * s); ctx.lineTo(24 * s, -22 * s); ctx.lineTo(24 * s, -6 * s);
+      ctx.stroke();
+      // 头顶标识
+      ctx.font = '700 11px "PingFang SC",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,232,182,0.88)';
+      ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+      ctx.lineWidth = 3;
+      ctx.strokeText('演武木桩', 0, -130 * s);
+      ctx.fillText('演武木桩', 0, -130 * s);
+      ctx.restore();
     }
 
     die(silent) {
@@ -1738,6 +1892,7 @@
     }
 
     draw(ctx) {
+      if (this.isDummy) { this.drawDummy(ctx); return; }
       SQ.Rig.draw(ctx, this);
     }
   }

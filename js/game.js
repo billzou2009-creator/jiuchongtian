@@ -21,6 +21,9 @@
     waveIdx: 0, spawnQueue: [], spawnTimer: 0, waveClearT: 0,
     arena: null, bossStarted: false, bossDefeated: false, victoryT: 0,
     rushIndex: 0, rushWait: 0, rushCleared: 0, rushPackActive: false,
+    isTraining: false, trainingReturn: 'title',
+    trainingOpts: { noCd: true, infEnergy: true, dummyAttack: false },
+    trainingStats: { total: 0, maxHit: 0, hits: [] },
     locked: false, paused: false,
     hitstopT: 0, freezeTime: 0, pullT: 0,
     maxCombo: 0, damageTaken: 0,
@@ -109,6 +112,7 @@
     startLevel(levelId, charId, opts) {
       opts = opts || {};
       const level = SQ.DATA.getLevel(levelId);
+      this.isTraining = false;
       this.level = level;
       this.levelId = level.id;
       this.mode = 'battle';
@@ -144,10 +148,33 @@
       SQ.Input.reset();
       SQ.Input.enabled = true;
 
-      this.player = new SQ.Player(charId, 130);
+      let cp = null;
+      if (level.bossRush) {
+        if (opts.freshRush) SQ.Save.clearRushCheckpoint();
+        else if (opts.resumeRush) cp = SQ.Save.getRushCheckpoint();
+      }
+      const useChar = (cp && cp.charId && SQ.DATA.CHARACTERS[cp.charId]) ? cp.charId : charId;
+      const startX = cp ? Math.max(130, this.rushTrigger(cp.rushCleared) - 220) : 130;
+      this.player = new SQ.Player(useChar, startX);
       this.bg = new SQ.Background(level);
       const v = this.view();
-      this.cam.x = 0;
+      if (cp) {
+        this.rushCleared = cp.rushCleared;
+        this.rushIndex = cp.rushCleared;
+        this.score = cp.score || 0;
+        this.time = cp.time || 0;
+        this.maxCombo = cp.maxCombo || 0;
+        this.damageTaken = cp.damageTaken || 0;
+        this.player.hp = U.clamp(cp.hp, 1, this.player.maxHp);
+        this.player.energy = U.clamp(cp.energy || 0, 0, this.player.maxEnergy);
+        this.player.energy2 = U.clamp(cp.energy2 || 0, 0, this.player.maxEnergy2);
+        if (this.bg && this.bg.setChapter) {
+          this.bg.setChapter(Math.min(9, Math.floor(cp.rushCleared / 3) + 1));
+        }
+        this.cam.x = U.clamp(startX - v.w * 0.42, 0, Math.max(0, level.width - v.w));
+      } else {
+        this.cam.x = 0;
+      }
       this.cam.y = GROUND - v.h * this.groundFrac();
       this.player.y = GROUND;
 
@@ -155,15 +182,139 @@
       SQ.UI.showLevelIntro(level);
       SQ.Audio.music('battle', 104 + Math.floor((level.id - 1) / 9) * 4);
 
-      this.schedule(2.5, () => {
+      this.schedule(cp ? 1.5 : 2.5, () => {
         if (this.mode !== 'battle') return;
         this.locked = false;
         SQ.UI.hideLevelIntro();
-        SQ.UI.showTip(this.level.id === 1 ? (U.isTouch() ? '左侧摇杆移动 · 右侧按钮出招' : 'A / D 移动　空格跳跃　J 攻击') : '', 4.2);
+        if (cp) {
+          SQ.UI.showToast('已续战 · 第 ' + (cp.rushCleared + 1) + ' / ' + level.rush.length + ' 段', 'boss');
+          SQ.UI.showTip('已从暂存点续战，向右前行迎战下一段', 3.6);
+        } else {
+          SQ.UI.showTip(this.level.id === 1 ? (U.isTouch() ? '左侧摇杆移动 · 右侧按钮出招' : 'A / D 移动　空格跳跃　J 攻击') : '', 4.2);
+        }
         if (this.level.bossRush) SQ.UI.showArrow(true);
       });
       this.schedule(0.4, () => { if (this.player) this.player.spawnT = 0; });
       this.updateHUD(true);
+    },
+
+    /* ───────── 演武场（练功木桩） ───────── */
+    startTraining(charId, returnTo) {
+      const level = {
+        id: 1,
+        training: true,
+        chapterId: 2,
+        chapter: '演武场',
+        name: '练功木桩',
+        desc: '自由切磋 · 连招与秒伤测试',
+        theme: 'bamboo',
+        width: 1120,
+        par: 9999,
+        waves: [],
+        bossAt: 99999,
+        boss: { kind: 'elite', name: '演武木桩', title: '练功木人' }
+      };
+      this.isTraining = true;
+      this.trainingReturn = returnTo || 'title';
+      this.trainingStats = { total: 0, maxHit: 0, hits: [] };
+      this.level = level;
+      this.levelId = 0;
+      this.mode = 'battle';
+      this.paused = false;
+      this.locked = false;
+      this.score = 0;
+      this.time = 0;
+      this.waveIdx = 0;
+      this.spawnQueue = [];
+      this.spawnTimer = 0;
+      this.arena = { x: 80, w: 960 };
+      this.bossStarted = false;
+      this.bossDefeated = false;
+      this.victoryT = 0;
+      this.rushIndex = 0;
+      this.rushWait = 0;
+      this.rushCleared = 0;
+      this.rushPackActive = false;
+      this.hitstopT = 0;
+      this.freezeTime = 0;
+      this.pullT = 0;
+      this.maxCombo = 0;
+      this.damageTaken = 0;
+      this.result = null;
+      this.deathTimer = 0;
+      this.timers.length = 0;
+      this.enemies = [];
+      this.boss = null;
+      this.projectiles = [];
+      this.pickups = [];
+      this.hazards = [];
+      FX.reset();
+      SQ.Input.reset();
+      SQ.Input.enabled = true;
+
+      const useChar = (charId && SQ.DATA.CHARACTERS[charId]) ? charId : (SQ.Save.data.char || 'chixiao');
+      this.player = new SQ.Player(useChar, 390);
+      this.player.hasUlt2 = true;
+      this.player.spawnT = 0;
+      if (this.trainingOpts.infEnergy) {
+        this.player.energy = 100;
+        this.player.energy2 = 100;
+      }
+      const dummy = new SQ.Enemy('thug', 680, level, { isDummy: true });
+      this.enemies.push(dummy);
+
+      this.bg = new SQ.Background(level);
+      const v = this.view();
+      this.cam.x = U.clamp(535 - v.w / 2, 0, Math.max(0, level.width - v.w));
+      this.cam.y = GROUND - v.h * this.groundFrac();
+      this.player.y = GROUND;
+
+      SQ.UI.enterBattle(level, this.player);
+      SQ.Audio.music('battle', 108);
+      SQ.UI.showTip('演武场已就绪 · 自由切磋、换角与测秒伤', 3.4);
+      this.updateHUD(true);
+    },
+
+    switchTrainingChar(charId) {
+      if (!this.isTraining || !SQ.DATA.CHARACTERS[charId] || !this.player) return;
+      const oldX = this.player.x;
+      const oldFacing = this.player.facing;
+      const pl = new SQ.Player(charId, oldX);
+      pl.facing = oldFacing;
+      pl.hasUlt2 = true;
+      pl.spawnT = 0;
+      if (this.trainingOpts.infEnergy) { pl.energy = 100; pl.energy2 = 100; }
+      this.player = pl;
+      this.projectiles.length = 0;
+      FX.burst(pl.x, pl.y - 54, { count: 18, color: [pl.color, pl.accent, '#ffffff'], speed: 240, life: 0.45, size: 2.8, grav: 120 });
+      SQ.Audio.play('pickup');
+      SQ.UI.refreshTrainingPlayer(pl);
+      this.updateHUD(true);
+    },
+
+    setTrainingOpt(key, val) {
+      if (!(key in this.trainingOpts)) return;
+      this.trainingOpts[key] = !!val;
+      if (this.player) {
+        if (key === 'noCd' && val) this.player.cooldowns = [0, 0, 0];
+        if (key === 'infEnergy' && val) { this.player.energy = 100; this.player.energy2 = 100; }
+      }
+      this.updateHUD(true);
+    },
+
+    resetTrainingStats() {
+      this.trainingStats = { total: 0, maxHit: 0, hits: [] };
+      if (this.player) { this.player.combo = 0; this.player.comboTimer = 0; }
+      this.updateHUD(true);
+    },
+
+    getTrainingDps() {
+      const hits = this.trainingStats.hits;
+      if (!hits.length) return 0;
+      const span = Math.max(1.0, Math.min(5.0, this.time - hits[0].t + 0.35));
+      let sum = 0;
+      for (let i = 0; i < hits.length; i++) sum += hits[i].dmg;
+      return Math.round(sum / span);
     },
 
     /* ───────── 计时工具 ───────── */
@@ -195,6 +346,9 @@
     },
 
     quitToMap() {
+      const wasTraining = this.isTraining;
+      const ret = this.trainingReturn || 'map';
+      this.isTraining = false;
       this.mode = 'menu';
       this.paused = false;
       this.player = null;
@@ -202,13 +356,19 @@
       this.bg = null;
       FX.reset();
       SQ.UI.hideBattle();
-      SQ.UI.showMap();
+      if (wasTraining && ret === 'title') SQ.UI.showTitle();
+      else SQ.UI.showMap();
       SQ.Audio.music('menu', 110);
     },
 
     retry() {
       const charId = this.player ? this.player.charId : SQ.Save.data.char;
-      this.startLevel(this.levelId, charId);
+      if (this.isTraining) {
+        this.startTraining(charId, this.trainingReturn);
+        return;
+      }
+      const canResume = !!(this.level && this.level.bossRush && SQ.Save.getRushCheckpoint());
+      this.startLevel(this.levelId, charId, canResume ? { resumeRush: true } : {});
     },
 
     /* ───────── 主循环 ───────── */
@@ -280,6 +440,24 @@
         if (p.dead) this.projectiles.splice(i, 1);
       }
 
+      if (this.isTraining && this.player && !this.player.dead) {
+        if (this.trainingOpts.noCd) {
+          this.player.cooldowns[0] = 0;
+          this.player.cooldowns[1] = 0;
+          this.player.cooldowns[2] = 0;
+        }
+        if (this.trainingOpts.infEnergy && !this.player.ultActive) {
+          this.player.energy = 100;
+          this.player.energy2 = 100;
+          this.player.hasUlt2 = true;
+        }
+        if (this.player.hp < this.player.maxHp * 0.2) {
+          this.player.hp = this.player.maxHp;
+        }
+        const hits = this.trainingStats.hits;
+        while (hits.length && this.time - hits[0].t > 5.0) hits.shift();
+      }
+
       this.updatePickups(dt);
       this.updateHazards(dt);
       this.updateWaves(dt);
@@ -291,6 +469,7 @@
 
     /* ───────── 关卡流程 ───────── */
     updateWaves(dt) {
+      if (this.isTraining) return;
       if (this.level && this.level.bossRush) { this.updateBossRush(dt); return; }
       if (this.bossDefeated) {
         this.victoryT -= dt;
@@ -528,6 +707,7 @@
         this.rushCleared++;
         this.rushIndex = this.rushCleared;
         if (this.rushCleared >= total) {
+          SQ.Save.clearRushCheckpoint();
           this.bossDefeated = true;
           this.victoryT = 2.2;
           SQ.Audio.stopMusic();
@@ -539,14 +719,31 @@
           this.bossStarted = false;
           this.arena = null;
           this.rushWait = 1.4;
-          if (this.rushCleared % 3 === 0 && this.bg && this.bg.setChapter) {
-            this.bg.setChapter(Math.min(9, Math.floor(this.rushIndex / 3) + 1));
+          let savedCp = false;
+          if (this.rushCleared % 3 === 0) {
+            if (this.bg && this.bg.setChapter) {
+              this.bg.setChapter(Math.min(9, Math.floor(this.rushIndex / 3) + 1));
+            }
+            SQ.Save.saveRushCheckpoint({
+              charId: this.player.charId,
+              rushCleared: this.rushCleared,
+              hp: this.player.hp,
+              energy: this.player.energy,
+              energy2: this.player.energy2,
+              score: this.score,
+              time: this.time,
+              maxCombo: this.maxCombo,
+              damageTaken: this.damageTaken
+            });
+            savedCp = true;
           }
           const nextSeg = this.level.rush[this.rushIndex];
-          const nextHint = nextSeg && nextSeg.kind === 'major' ? '前方守关大首领压阵 · 整备前行' : '回廊稍作喘息 · 继续向前';
+          const nextHint = savedCp
+            ? ('已自动暂存（第 ' + this.rushCleared + ' / ' + total + ' 段）· 退出后可续战')
+            : (nextSeg && nextSeg.kind === 'major' ? '前方守关大首领压阵 · 整备前行' : '回廊稍作喘息 · 继续向前');
           SQ.UI.showArrow(true);
-          SQ.UI.showToast('第 ' + this.rushCleared + ' / ' + total + ' 段 · 已破', 'boss');
-          SQ.UI.setTip(nextHint, 2.4);
+          SQ.UI.showToast(savedCp ? ('第 ' + this.rushCleared + ' / ' + total + ' 段 · 已自动暂存') : ('第 ' + this.rushCleared + ' / ' + total + ' 段 · 已破'), 'boss');
+          SQ.UI.setTip(nextHint, savedCp ? 3.2 : 2.4);
           this.schedule(1.1, () => {
             if (this.mode !== 'battle') return;
             this.locked = false;
@@ -743,6 +940,11 @@
       if (!e || e.dead) return 0;
       const real = e.takeDamage(dmg, opts);
       if (real > 0) {
+        if (this.isTraining) {
+          this.trainingStats.total += real;
+          if (real > this.trainingStats.maxHit) this.trainingStats.maxHit = real;
+          this.trainingStats.hits.push({ t: this.time, dmg: real });
+        }
         this.score += Math.round(real * 0.6);
         // 命中充能：基础气 + 低比例伤害加成，单次上限 4.2 点；避免几刀就满大招
         this.player.gainEnergy(Math.min(4.2, 0.7 + real * 0.05));

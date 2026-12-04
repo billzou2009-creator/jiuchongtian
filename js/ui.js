@@ -437,15 +437,36 @@
       if (e2f) e2f.style.width = '0%';
       const e2l = $('#energy2-label');
       if (e2l) e2l.textContent = '气Ⅱ 0';
+      const has2 = !!(player.hasUlt2 || SQ.Save.hasUlt2());
       const e2bar = $('#energy2-bar');
-      if (e2bar) { e2bar.classList.toggle('hidden', !SQ.Save.hasUlt2()); e2bar.classList.remove('gain'); }
+      if (e2bar) { e2bar.classList.toggle('hidden', !has2); e2bar.classList.remove('gain'); }
       const e1l = $('#energy-label');
       if (e1l) e1l.textContent = '气 0';
       $('#hud-score').textContent = '0';
       const hud = $('#hud');
       hud.classList.remove('boss-active');
-      hud.style.setProperty('--accent', char.color);
-      hud.style.setProperty('--accent-soft', U.hexToRgba(char.color, 0.25));
+      hud.classList.toggle('training-mode', !!level.training);
+      this.refreshTrainingPlayer(player);
+      const tp = $('#training-panel');
+      if (tp) tp.classList.toggle('hidden', !level.training);
+      if (level.training) this.syncTrainingUI(SQ.Game);
+      // 重置进度条
+      $('#progress-fill').style.width = '0%';
+      $('#progress-dot').style.left = '0%';
+      this.previewActive = false;
+    },
+
+    refreshTrainingPlayer(player) {
+      if (!player || !player.char) return;
+      const char = player.char;
+      const has2 = !!(player.hasUlt2 || SQ.Save.hasUlt2());
+      $('#hud-char-name').textContent = char.name;
+      $('#hud-char-title').textContent = char.epithet;
+      const hud = $('#hud');
+      if (hud) {
+        hud.style.setProperty('--accent', char.color);
+        hud.style.setProperty('--accent-soft', U.hexToRgba(char.color, 0.25));
+      }
       $$('.act-skill').forEach((btn, i) => {
         const sk = char.skills[i];
         if (!sk) return;
@@ -456,10 +477,12 @@
         btn.querySelector('.cd-text').textContent = '';
       });
       const ult = $('.act-ult');
-      ult.querySelector('.glyph').textContent = char.ult.glyph;
-      ult.classList.remove('ready');
-      ult.style.setProperty('--ult-pct', 0);
-      ult.querySelector('.ult-pct').textContent = '0%';
+      if (ult) {
+        ult.querySelector('.glyph').textContent = char.ult.glyph;
+        ult.classList.remove('ready');
+        ult.style.setProperty('--ult-pct', 0);
+        ult.querySelector('.ult-pct').textContent = '0%';
+      }
       const ult2 = document.querySelector('.act-ult2');
       if (ult2) {
         const u2 = char.ult2;
@@ -467,17 +490,42 @@
         ult2.querySelector('.ult-pct').textContent = '0%';
         ult2.style.setProperty('--ult-pct', 0);
         ult2.classList.remove('ready');
-        ult2.classList.toggle('hidden', !SQ.Save.hasUlt2());
+        ult2.classList.toggle('hidden', !has2);
       }
+      const e2bar = $('#energy2-bar');
+      if (e2bar) e2bar.classList.toggle('hidden', !has2);
       this.drawAvatar(char);
-      // 重置进度条
-      $('#progress-fill').style.width = '0%';
-      $('#progress-dot').style.left = '0%';
-      this.previewActive = false;
+      this.hudCache = {};
+      $$('#training-panel [data-tchar]').forEach(b => {
+        b.classList.toggle('active', b.dataset.tchar === char.id);
+      });
+    },
+
+    syncTrainingUI(game) {
+      if (!game) return;
+      const opts = game.trainingOpts || {};
+      $$('#training-panel [data-topt]').forEach(b => {
+        b.classList.toggle('on', !!opts[b.dataset.topt]);
+      });
+      if (game.player) {
+        $$('#training-panel [data-tchar]').forEach(b => {
+          b.classList.toggle('active', b.dataset.tchar === game.player.charId);
+        });
+      }
+      const dps = $('#tp-dps');
+      const tot = $('#tp-total');
+      const mx = $('#tp-max');
+      if (dps) dps.textContent = U.formatNum(game.getTrainingDps ? game.getTrainingDps() : 0);
+      if (tot) tot.textContent = U.formatNum(game.trainingStats ? game.trainingStats.total : 0);
+      if (mx) mx.textContent = U.formatNum(game.trainingStats ? game.trainingStats.maxHit : 0);
     },
 
     hideBattle() {
       $('#screen-battle').classList.remove('active');
+      const tp = $('#training-panel');
+      if (tp) tp.classList.add('hidden');
+      const hud = $('#hud');
+      if (hud) hud.classList.remove('training-mode');
     },
 
     /* ───────── 标题 ───────── */
@@ -500,6 +548,8 @@
       const goMap = () => { SQ.Audio.play('click'); this.showMap(); };
       $('#btn-continue').addEventListener('click', goMap);
       $('#btn-roster').addEventListener('click', () => { SQ.Audio.play('click'); this.showSelect('gallery'); });
+      const dojoBtn = $('#btn-dojo');
+      if (dojoBtn) dojoBtn.addEventListener('click', () => { SQ.Audio.play('click'); SQ.Game.startTraining(SQ.Save.data.char, 'title'); });
       $('#btn-help').addEventListener('click', () => { SQ.Audio.play('click'); this.openHelp(); });
       $('#btn-newrun').addEventListener('click', () => {
         SQ.Audio.play('click');
@@ -947,25 +997,48 @@
       else if (lv.id === SQ.DATA.MAX_LEVEL) reward.textContent = '每颗新星 +1 点 · 首通万首回廊额外 +6 点';
       else if (lv.id % 9 === 0) reward.textContent = '每颗新星 +1 点 · 章节首领首通额外 +2 点，开启' + SQ.DATA.CHAPTERS[SQ.DATA.chapterOf(lv.id).id].title;
       else reward.textContent = '每颗新星 +1 修为点 · 解锁下一重';
+      const cp = (lv.bossRush && !locked) ? SQ.Save.getRushCheckpoint() : null;
       const start = $('#btn-map-start');
       start.disabled = locked;
       start.style.opacity = locked ? 0.45 : 1;
-      start.querySelector('b').textContent = locked ? '尚未解锁' : (stars > 0 ? '再次挑战' : '进入此关');
-      $('#map-start-sub').textContent = lv.chapter + ' · ' + lv.name;
+      if (cp) {
+        const cpChar = D.CHARACTERS[cp.charId] || D.CHARACTERS.chixiao;
+        start.querySelector('b').textContent = `续战万首回廊（第 ${cp.rushCleared + 1} / 27 段）`;
+        $('#map-start-sub').textContent = `${cpChar.name} · 暂存生命 ${cp.hp} · 用时 ${U.formatTime(cp.time)}`;
+      } else {
+        start.querySelector('b').textContent = locked ? '尚未解锁' : (stars > 0 ? '再次挑战' : '进入此关');
+        $('#map-start-sub').textContent = lv.chapter + ' · ' + lv.name;
+      }
+      const freshBtn = $('#btn-map-fresh-rush');
+      if (freshBtn) freshBtn.classList.toggle('hidden', !cp);
       this.refreshMeta();
     },
 
     bindMap() {
       $('#btn-map-back').addEventListener('click', () => { SQ.Audio.play('click'); this.showTitle(); });
       $('#map-char').addEventListener('click', () => { SQ.Audio.play('click'); this.showSelect('map'); });
+      const mapDojo = $('#btn-map-dojo');
+      if (mapDojo) mapDojo.addEventListener('click', () => { SQ.Audio.play('click'); SQ.Game.startTraining(SQ.Save.data.char, 'map'); });
       $('#btn-map-start').addEventListener('click', () => {
         const id = this.selectedLevel;
         if (id > (SQ.Save.data.unlocked || 1)) { this.toast('尚未解锁'); return; }
+        const lv = D.getLevel(id);
         const charId = SQ.Save.data.char || 'chixiao';
+        const hasCp = !!(lv && lv.bossRush && SQ.Save.getRushCheckpoint());
         this.hideModals();
         SQ.Audio.play('click');
-        SQ.Game.startLevel(id, charId);
+        SQ.Game.startLevel(id, charId, hasCp ? { resumeRush: true } : {});
       });
+      const freshBtn = $('#btn-map-fresh-rush');
+      if (freshBtn) {
+        freshBtn.addEventListener('click', () => {
+          const id = this.selectedLevel;
+          const charId = SQ.Save.data.char || 'chixiao';
+          this.hideModals();
+          SQ.Audio.play('click');
+          SQ.Game.startLevel(id, charId, { freshRush: true });
+        });
+      }
       const growthBtn = $('#btn-map-growth');
       if (growthBtn) growthBtn.addEventListener('click', () => this.openGrowth('map'));
     },
@@ -1251,6 +1324,18 @@
           slot.btn.classList.toggle('cooling', cd > 0.05);
           slot.btn.classList.toggle('ready-glow', cd <= 0.05);
           if (slot.cdText) slot.cdText.textContent = cd > 0.05 ? Math.ceil(cd) : '';
+        }
+      }
+      if (game.isTraining) {
+        const dps = game.getTrainingDps ? game.getTrainingDps() : 0;
+        const tot = game.trainingStats ? Math.round(game.trainingStats.total) : 0;
+        const mx = game.trainingStats ? Math.round(game.trainingStats.maxHit) : 0;
+        if (force || dps !== c.tpDps || tot !== c.tpTot || mx !== c.tpMax) {
+          c.tpDps = dps; c.tpTot = tot; c.tpMax = mx;
+          const dEl = $('#tp-dps'), tEl = $('#tp-total'), mEl = $('#tp-max');
+          if (dEl) dEl.textContent = U.formatNum(dps);
+          if (tEl) tEl.textContent = U.formatNum(tot);
+          if (mEl) mEl.textContent = U.formatNum(mx);
         }
       }
       const score = Math.round(game.score);
@@ -1545,6 +1630,11 @@
 
     showGameOver(level) {
       $('#over-level').textContent = level ? level.chapter : '';
+      const retryBtn = $('#btn-over-retry');
+      const cp = (level && level.bossRush) ? SQ.Save.getRushCheckpoint() : null;
+      if (retryBtn) {
+        retryBtn.textContent = cp ? `从暂存点续战（第 ${cp.rushCleared + 1} / 27 段）` : '再战此关';
+      }
       $('#screen-gameover').classList.add('active');
     },
 
@@ -1608,6 +1698,35 @@
         activeBtns.forEach(fn => fn());
         activeBtns.clear();
       });
+      const tp = $('#training-panel');
+      if (tp) {
+        tp.addEventListener('pointerdown', (e) => e.stopPropagation());
+        tp.addEventListener('click', (e) => {
+          const cbtn = e.target.closest('[data-tchar]');
+          if (cbtn) {
+            SQ.Game.switchTrainingChar(cbtn.dataset.tchar);
+            return;
+          }
+          const obtn = e.target.closest('[data-topt]');
+          if (obtn) {
+            const k = obtn.dataset.topt;
+            SQ.Audio.play('click');
+            SQ.Game.setTrainingOpt(k, !SQ.Game.trainingOpts[k]);
+            this.syncTrainingUI(SQ.Game);
+            return;
+          }
+          if (e.target.closest('#btn-tp-reset')) {
+            SQ.Audio.play('click');
+            SQ.Game.resetTrainingStats();
+            this.syncTrainingUI(SQ.Game);
+            return;
+          }
+          if (e.target.closest('#btn-tp-exit')) {
+            SQ.Audio.play('click');
+            SQ.Game.quitToMap();
+          }
+        });
+      }
     },
 
     bindTouch() {

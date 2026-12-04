@@ -109,7 +109,8 @@
         points: 0,
         upgrades: { vit: 0, atk: 0, guard: 0, spirit: 0 },
         skillLevels: { s0: 1, s1: 1, s2: 1, ult: 1, ult2: 1 },
-        passives: { lifesteal: false, speed: false, crit: false, heavy: false, guard: false }
+        passives: { lifesteal: false, speed: false, crit: false, heavy: false, guard: false },
+        rushCheckpoint: null
       };
     },
     load() {
@@ -301,7 +302,34 @@
       return changed;
     },
     setChar(id) { this.data.char = id; this.save(); },
-    setSound(on) { this.data.sound = !!on; this.save(); }
+    setSound(on) { this.data.sound = !!on; this.save(); },
+    saveRushCheckpoint(cp) {
+      if (!cp || !cp.rushCleared || cp.rushCleared <= 0 || cp.rushCleared >= 27) return;
+      this.data.rushCheckpoint = {
+        charId: cp.charId || this.data.char || 'chixiao',
+        rushCleared: Math.floor(cp.rushCleared),
+        hp: Math.max(1, Math.round(cp.hp || 100)),
+        energy: Math.max(0, Math.min(100, Math.round(cp.energy || 0))),
+        energy2: Math.max(0, Math.min(100, Math.round(cp.energy2 || 0))),
+        score: Math.max(0, Math.round(cp.score || 0)),
+        time: Math.max(0, Number(cp.time) || 0),
+        maxCombo: Math.max(0, Math.round(cp.maxCombo || 0)),
+        damageTaken: Math.max(0, Math.round(cp.damageTaken || 0)),
+        savedAt: Date.now()
+      };
+      this.save();
+    },
+    getRushCheckpoint() {
+      const cp = this.data && this.data.rushCheckpoint;
+      if (!cp || !cp.rushCleared || cp.rushCleared <= 0 || cp.rushCleared >= 27) return null;
+      return cp;
+    },
+    clearRushCheckpoint() {
+      if (this.data && this.data.rushCheckpoint) {
+        this.data.rushCheckpoint = null;
+        this.save();
+      }
+    }
   };
 
   /* ───────── 输入 ───────── */
