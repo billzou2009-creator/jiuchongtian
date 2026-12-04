@@ -1,9 +1,12 @@
 /* 火柴人 · 九重关 — 离线缓存 */
-const VERSION = 'jiuchong-v93';
+const VERSION = 'jiuchong-v101';
 const CORE = [
   './',
   './index.html',
+  './ipad.html',
   './styles.css',
+  './styles-mobile.css',
+  './js/mobile.js',
   './js/util.js',
   './js/util.js?v=100',
   './js/audio.js',
@@ -49,6 +52,15 @@ const CORE = [
   './portraits/shield.webp',
   './portraits/thug.webp',
   './portraits/xuantie.webp',
+  './portraits/bossLava.jpg',
+  './portraits/bossFrost.jpg',
+  './portraits/bossVoid.jpg',
+  './portraits/bossChilian.jpg',
+  './portraits/bossGuixu.jpg',
+  './portraits/bossLinyu.jpg',
+  './portraits/bossTaixu.jpg',
+  './portraits/bossZhuoyuan.jpg',
+  './portraits/bossZhongyan.jpg',
   './sprites/archer_anim5.webp',
   './sprites/assassin_anim5.webp',
   './sprites/reaper_anim5.webp',
@@ -271,6 +283,7 @@ const CORE = [
   './vfx/mobMagic_anim5.webp',
   './vfx/mobMelee_anim5.webp',
   './vfx/hit_anim5.webp',
+  './vfx/boss_anim5.webp',
   './vfx/qinglan_anim9.webp',
   './vfx/xuantie_anim9.webp'
 ];
@@ -278,7 +291,7 @@ const CORE = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(VERSION)
-      .then((cache) => cache.addAll(CORE))
+      .then((cache) => Promise.all(CORE.map((u) => cache.add(u).catch(() => {}))))
       .then(() => self.skipWaiting())
   );
 });
@@ -297,22 +310,24 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
   const code = /\.(?:js|css|html)$/.test(url.pathname);
-  // 页面/脚本/样式优先走网络，部署新版本后刷新一次就能拿到新代码
+  // 页面/脚本/样式优先走网络，部署新版本后刷新一次就能拿到新代码；断网时忽略查询参数命中离线缓存
   if (request.mode === 'navigate' || code) {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(VERSION).then((cache) => cache.put(request, copy));
+          if (response && response.status === 200) {
+            const copy = response.clone();
+            caches.open(VERSION).then((cache) => cache.put(request, copy));
+          }
           return response;
         })
-        .catch(() => caches.match(request).then((hit) => hit || caches.match('./index.html')))
+        .catch(() => caches.match(request, { ignoreSearch: true }).then((hit) => hit || caches.match('./ipad.html', { ignoreSearch: true }) || caches.match('./index.html', { ignoreSearch: true })))
     );
     return;
   }
 
   event.respondWith(
-    caches.match(request).then((hit) => {
+    caches.match(request, { ignoreSearch: true }).then((hit) => {
       const network = fetch(request).then((response) => {
         if (response && response.status === 200) {
           const copy = response.clone();
